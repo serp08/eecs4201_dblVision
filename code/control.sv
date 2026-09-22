@@ -82,22 +82,17 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
         pcsel_o = 0;
         regwren_o = 0;
         rs1sel_o = 1;
-        rs2sel_o = 1;
+        rs2sel_o = 0;
         wbsel_o = 0; // don't care
         alusel_o = `ALU_ADD;
       end
-      `J_TYPE: begin
+      `J_TYPE, `I_TYPE_JALR: begin
         pcsel_o = 1;
         regwren_o = 1;
         rs1sel_o = 1;
-        rs2sel_o = 1;
-        wbsel_o = `WB_MEM;
+        rs2sel_o = 0;
+        wbsel_o = `WB_PC4;
         alusel_o = `ALU_ADD;
-      end
-      `I_TYPE_JALR: ;
-      default: begin
-        wbsel_o = `WB_ALU;
-        alusel_o = `ALU_NOP;
       end
     endcase
   end
