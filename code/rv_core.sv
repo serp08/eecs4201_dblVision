@@ -36,7 +36,7 @@ module rv_core #(
         .br_jump_i(jump_branch),
         .pc_en_o(pc_en),
         .stall_o(stall),
-        qflush_o(flush)
+        .flush_o(flush)
     );
 
     // fetch instantiation
