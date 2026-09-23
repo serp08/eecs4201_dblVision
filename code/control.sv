@@ -62,9 +62,37 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
   always_comb begin
     case (opcode_i)
       /* LH4??? */
-      default: begin
+      `R_TYPE: begin
+        pcsel_o = 0;
+        regwren_o = 1;
+        rs1sel_o = 1;
+        rs2sel_o = 1;
         wbsel_o = `WB_ALU;
-        alusel_o = `ALU_NOP;
+        alusel_o = (funct7_i[5] == 1) ? `ALU_SUB : `ALU_ADD;
+      end
+      `I_TYPE_L: begin
+        pcsel_o = 0;
+        regwren_o = 1;
+        rs1sel_o = 1;
+        rs2sel_o = 0;
+        wbsel_o = `WB_MEM;
+        alusel_o = `ALU_ADD;
+      end
+      `S_TYPE: begin
+        pcsel_o = 0;
+        regwren_o = 0;
+        rs1sel_o = 1;
+        rs2sel_o = 0;
+        wbsel_o = 0; // don't care
+        alusel_o = `ALU_ADD;
+      end
+      `J_TYPE, `I_TYPE_JALR: begin
+        pcsel_o = 1;
+        regwren_o = 1;
+        rs1sel_o = 1;
+        rs2sel_o = 0;
+        wbsel_o = `WB_PC4;
+        alusel_o = `ALU_ADD;
       end
     endcase
   end

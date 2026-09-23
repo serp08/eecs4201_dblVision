@@ -27,30 +27,30 @@ module igen #(
   always_comb begin
     case (opcode_i)
       `I_TYPE_L: begin
-      	imm_o = {{20{insn_i[31]}}, insn_i[31:20]}; /* LH3??? */ 
+      /* LH3??? */
       end
       `I_TYPE_JALR: begin
-      	imm_o = {{20{insn_i[31]}}, insn_i[31:20]}; /* LH3??? */
+      /* LH3??? */
       end
       `I_TYPE: begin
-      	imm_o = {{20{insn_i[31]}}, insn_i[31:20]}; /* LH3??? */
+      /* LH3??? */
       end
       `S_TYPE: begin
-      	imm_o = {{21{insn_i[31]}}, insn_i[31:25], insn_i[11:7]}; /* LH3??? */
+      /* LH3??? */
       end
       `B_TYPE: begin
-      	imm_o = {{20{insn_i[31]}}, insn_i[7], insn_i[30:25], insn_i[11:8], 1'b0}; /* LH3??? */
+      /* LH3??? */
       end
       `U_TYPE_LUI, `U_TYPE_AUIPC: begin
-      	imm_o = {insn_i[31:12], 12'b0}; /* LH3??? */
+      /* LH3??? */
       end
       `U_TYPE_AUIPC: begin
-      	imm_o = {insn_i[31:12], 12'b0}; /* LH3??? */
+      /* LH3??? */
       end
       `J_TYPE: begin
-      	imm_o = { {12{insn_i[31]}}, insn_i[19:12], insn_i[20], insn_i[30:21], 1'b0}; /* LH3??? */
+      /* LH3??? */
       end
-      	imm_o = 32'd0;
+      /* LH3??? */
     endcase
   end
 
