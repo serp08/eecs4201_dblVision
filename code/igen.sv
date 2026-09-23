@@ -50,7 +50,7 @@ module igen #(
       `J_TYPE: begin
       	imm_o = { {12{insn_i[31]}}, insn_i[19:12], insn_i[20], insn_i[30:21], 1'b0}; /* LH3??? */
       end
-      	imm_o = 32'd0;
+      default: imm_o = 32'd0;
     endcase
   end
 

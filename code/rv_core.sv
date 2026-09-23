@@ -49,7 +49,7 @@ module rv_core #(
         .rst(reset),
         .next_pc_i(f_pc),
         .pc_en_i(1'b1),
-        .jump_branch_i(jump_branch/*LH1???*/),
+        .jump_branch_i(e_brtaken/*LH1???*/),
         .pc_o(pc),
         .insn_o()
     );
@@ -88,8 +88,8 @@ module rv_core #(
         .rs2_o(d_rs2),
         .funct7_o(d_funct7),
         .funct3_o(d_funct3),
-        .shamt_o(d_shamt),
-        .imm_o(d_imm)
+        .shamt_o(/*d_shamt*/),
+        .imm_o(/*d_imm*/)
     );
 
     // immediate generator signals
@@ -146,8 +146,8 @@ module rv_core #(
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
 
-    assign alu_A = (c_rs1sel) ? pc : d_rs1;
-    assign mux_B = (c_rs2sel) ? d_rs2 : igen_imm;
+    assign alu_A = (c_rs1sel) ? pc : r_rs1data;
+    assign mux_B = (c_rs2sel) ? r_rs2data : igen_imm;
     assign alu_B = mux_B;
 
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
