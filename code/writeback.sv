@@ -31,7 +31,20 @@
     */
     always_comb begin
         // Muxing the source of writeback data.
-        writeback_data_o = /* LH7??? */
+        case(wbsel_i)
+		WB_ALU: begin
+			writeback_data_o = alu_res_i;
+		end
+		WB_MEM: begin
+			writeback_data_o = memory_data_i;
+		end
+		WB_PC4: begin
+			writeback_data_o = pc_i + 32'd4;
+		end
+		default: begin
+			writeback_data_o = alu_res_i;
+		end
+	endcase	
     end
 
 endmodule : writeback
