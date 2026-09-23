@@ -61,7 +61,6 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 
   always_comb begin
     case (opcode_i)
-      /* LH4??? */
       `R_TYPE: begin
         pcsel_o = 0;
         regwren_o = 1;
