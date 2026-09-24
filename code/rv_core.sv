@@ -31,13 +31,13 @@ module rv_core #(
 
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
-    stall_flush_logic stall_flush (
-        .hazard_i(1'b0),
-        .br_jump_i(jump_branch),
-        .pc_en_o(pc_en),
-        .stall_o(stall),
-        .flush_o(flush)
-    );
+    // stall_flush_logic stall_flush (
+    //     .hazard_i(1'b0),
+    //     .br_jump_i(jump_branch),
+    //     .pc_en_o(pc_en),
+    //     .stall_o(stall),
+    //     .flush_o(flush)
+    // );
 
     // fetch instantiation
     fetch #(
