@@ -41,6 +41,9 @@
             `WB_PC4: begin
                 writeback_data_o = pc_i + 32'd4;
             end
+            `WB_IMM: begin
+                writeback_data_o = imm_i;
+            end
             default: begin
                 writeback_data_o = alu_res_i;
             end

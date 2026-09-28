@@ -1,4 +1,4 @@
-`include "constants.svh"
+`include "../code/constants.svh"
 
 `timescale 1ns/1ps
 

@@ -29,6 +29,8 @@ module rv_core #(
     logic pc_en;
     logic stall, flush;
 
+    assign f_pc =(e_brtaken) ? e_res : pc;
+    
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     // stall_flush_logic stall_flush (
@@ -48,7 +50,7 @@ module rv_core #(
         .clk(clk),
         .rst(reset),
         .next_pc_i(f_pc),
-        .pc_en_i(1'b1),
+        .pc_en_i(pc_en),
         .jump_branch_i(e_brtaken/*LH1???*/),
         .pc_o(pc),
         .insn_o()
@@ -146,7 +148,7 @@ module rv_core #(
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
 
-    assign alu_A = (c_rs1sel) ? pc : r_rs1data;
+    assign alu_A = (c_rs1sel) ? r_rs1data : pc;
     assign mux_B = (c_rs2sel) ? r_rs2data : igen_imm;
     assign alu_B = mux_B;
 

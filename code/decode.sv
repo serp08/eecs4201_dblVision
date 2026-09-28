@@ -56,9 +56,14 @@ module decode #(
         // Logic hole 2 (LH2): Determine the assignment of source register operands
         //               rs1_o and rs2_o.
         // Source register rs1 for R-type, I-type, S-type, B-type instructions.
-        rs1_o = (`OPCODE != `U_TYPE_AUIPC && `OPCODE != `U_TYPE_LUI) ? insn_i[19:15] : 5'd0; 			   /* LH2???? */
+        rs1_o = (`OPCODE != `U_TYPE_AUIPC && `OPCODE != `U_TYPE_LUI 
+                && `OPCODE != `J_TYPE) 
+                ? insn_i[19:15] : 5'd0; 			   /* LH2???? */
         // Source registter rs2 for R-type, S-type, B-type instructions.
-        rs2_o = (`OPCODE != `I_TYPE && `OPCODE != `U_TYPE_AUIPC && `OPCODE != `U_TYPE_LUI) ? insn_i[24:20] : 5'd0; /* LH2???? */
+        rs2_o = (`OPCODE != `I_TYPE && `OPCODE != `I_TYPE_L && `OPCODE != `I_TYPE_JALR && 
+                 `OPCODE != `U_TYPE_AUIPC && `OPCODE != `U_TYPE_LUI &&
+                 `OPCODE != `J_TYPE) 
+                 ? insn_i[24:20] : 5'd0; /* LH2???? */
 
         // FUNCT7 for R-type and I-type shift (slli, srli, srai) instructions.
         funct7_o = `FUNCT7;

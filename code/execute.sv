@@ -62,12 +62,12 @@ module alu #(
                 `F3_BLTU: brtaken_o = brlt;
                 `F3_BGE: brtaken_o = ~brlt;
                 `F3_BGEU: brtaken_o = ~brlt;
-                default: begin
-                    brtaken_o = 1'b0; //illegal instruction, do not branch
-                end
+                default: brtaken_o = 1'b0; //illegal instruction, do not branch
             endcase
         end
-        /* LH6??? */
+        else if (opcode_i == `J_TYPE || opcode_i == `I_TYPE_JALR) begin
+            brtaken_o = 1'b1;
+        end
     end
 
     /*
@@ -81,11 +81,12 @@ module alu #(
             `ALU_AND: res_o = rs1_i & rs2_i;
             `ALU_OR:  res_o = rs1_i | rs2_i;
             `ALU_XOR: res_o = rs1_i ^ rs2_i;
-            `ALU_SLL: res_o = rs1_i << rs2_i;
-            `ALU_SRL: res_o = rs1_i >> rs2_i;
-            `ALU_SRA: res_o = rs1_i >> rs2_i;
-            `ALU_SLT:  res_o = (rs1_i < rs2_i) ? 1:0;
+            `ALU_SLL: res_o = rs1_i << rs2_i[4:0];
+            `ALU_SRL: res_o = rs1_i >> rs2_i[4:0];
+            `ALU_SRA: res_o = rs1_i >>> rs2_i[4:0];
+            `ALU_SLT:  res_o = ($signed(rs1_i) < $signed(rs2_i)) ? 1:0;
             `ALU_SLTU: res_o = (rs1_i < rs2_i) ? 1:0;
+            `ALU_NOP: res_o = (opcode_i == `B_TYPE) ? rs1_i + rs2_i : 32'd0;
             default: res_o = 32'd0; //default case, should not happen
         endcase
     end

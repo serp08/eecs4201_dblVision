@@ -97,8 +97,8 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
       `J_TYPE, `I_TYPE_JALR: begin
         pcsel_o = 1'b1;
         regwren_o = 1'b1;
-        rs1sel_o = 1'b1;
-        rs2sel_o = 0;
+        rs1sel_o = (opcode_i == `I_TYPE_JALR) ? 1'b1 : 1'b0;
+        rs2sel_o = 1'b0;
         wbsel_o = `WB_PC4;
         alusel_o = `ALU_ADD;
       end
