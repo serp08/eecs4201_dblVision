@@ -28,6 +28,7 @@ module rv_core #(
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
+    logic jump_branch;
 
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
@@ -49,7 +50,7 @@ module rv_core #(
         .rst(reset),
         .next_pc_i(f_pc),
         .pc_en_i(1'b1),
-        .jump_branch_i(e_brtaken/*LH1???*/),
+        .jump_branch_i(jump_branch/*LH1???*/),
         .pc_o(pc),
         .insn_o()
     );
@@ -88,8 +89,8 @@ module rv_core #(
         .rs2_o(d_rs2),
         .funct7_o(d_funct7),
         .funct3_o(d_funct3),
-        .shamt_o(/*d_shamt*/),
-        .imm_o(/*d_imm*/)
+        .shamt_o(d_shamt),
+        .imm_o(d_imm)
     );
 
     // immediate generator signals
