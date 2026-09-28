@@ -30,6 +30,8 @@ module rv_core #(
     logic stall, flush;
     logic jump_branch;
 
+    assign jump_branch = jump || (branch && e_brtaken);
+
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     // stall_flush_logic stall_flush (
@@ -67,6 +69,8 @@ module rv_core #(
     logic [DWIDTH-1:0] d_imm;
     logic [DWIDTH-1:0] d_insn;
     logic [AWIDTH-1:0] d_pc;
+    logic [0:0] branch;
+    logic [0:0] jump;
 
     assign d_insn = f_insn;
     assign d_pc = pc;
@@ -90,7 +94,9 @@ module rv_core #(
         .funct7_o(d_funct7),
         .funct3_o(d_funct3),
         .shamt_o(d_shamt),
-        .imm_o(d_imm)
+        .imm_o(d_imm),
+        .is_branch(branch),
+        .is_jump(jump)
     );
 
     // immediate generator signals

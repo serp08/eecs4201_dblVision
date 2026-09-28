@@ -43,13 +43,17 @@ module decode #(
   output logic [6:0] funct7_o,
   output logic [2:0] funct3_o,
   output logic [4:0] shamt_o,
-  output logic [DWIDTH-1:0] imm_o
+  output logic [DWIDTH-1:0] imm_o,
+  output logic [0:0] is_branch,
+  output logic [0:0] is_jump
 );
     always_comb begin
         pc_o = pc_i;
         insn_o = insn_i;
         opcode_o = `OPCODE;
         funct3_o = `FUNCT3;
+        is_branch = (`OPCODE == `B_TYPE) ? 1'b1 : 1'b0;
+        is_jump = (`OPCODE == `J_TYPE) ? 1'b1 : 1'b0;
         // Destination register rd for R-type, I-type, U-type,
         // and J-type instructions.
         rd_o = (`OPCODE != `S_TYPE && `OPCODE != `B_TYPE) ? insn_i[11:7] : 5'd0;
