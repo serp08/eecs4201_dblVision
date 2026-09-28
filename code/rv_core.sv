@@ -30,7 +30,7 @@ module rv_core #(
     logic stall, flush;
 
     assign f_pc =(e_brtaken) ? e_res : pc;
-    
+
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     // stall_flush_logic stall_flush (
@@ -50,7 +50,7 @@ module rv_core #(
         .clk(clk),
         .rst(reset),
         .next_pc_i(f_pc),
-        .pc_en_i(pc_en),
+        .pc_en_i(1'b1),
         .jump_branch_i(e_brtaken/*LH1???*/),
         .pc_o(pc),
         .insn_o()
