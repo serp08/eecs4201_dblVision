@@ -78,6 +78,14 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
           default: alusel_o = (funct7_i[5] == 1'b1) ? `ALU_SUB : `ALU_ADD; // default alu op: add
         endcase
       end
+      `I_TYPE: begin
+        pcsel_o = 1'b0;
+        regwren_o = 1'b1;
+        rs1sel_o = 1'b1;
+        rs2sel_o = 1'b0;
+        wbsel_o = `WB_MEM;
+        alusel_o = `ALU_ADD;
+      end
       `I_TYPE_L: begin
         pcsel_o = 1'b0;
         regwren_o = 1'b1;
@@ -91,7 +99,7 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
         regwren_o = 1'b0;
         rs1sel_o = 1'b1;
         rs2sel_o = 1'b0;
-        wbsel_o = 2'b00; // don't care
+        wbsel_o = 2'b0; // don't care
         alusel_o = `ALU_ADD;
       end
       `J_TYPE, `I_TYPE_JALR: begin
@@ -102,10 +110,26 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
         wbsel_o = `WB_PC4;
         alusel_o = `ALU_ADD;
       end
+      `U_TYPE_LUI: begin
+        pcsel_o = 1'b0;
+        regwren_o = 1'b1;
+        rs1sel_o = 1'b1;
+        rs2sel_o = 1'b0;
+        wbsel_o = `WB_ALU;
+        alusel_o = `ALU_NOP;
+      end
+      `U_TYPE_AUIPC: begin
+        pcsel_o = 1'b0;
+        regwren_o = 1'b1;
+        rs1sel_o = 1'b0;
+        rs2sel_o = 1'b0;
+        wbsel_o = `WB_ALU;
+        alusel_o = `ALU_ADD;
+      end
       default: begin
         wbsel_o = `WB_ALU;
         alusel_o = `ALU_NOP;
-        pcsel_o = 1'b0;
+        pcsel_o = 1'b1;
         regwren_o = 1'b0;
         rs1sel_o = 1'b0;
         rs2sel_o = 1'b0;

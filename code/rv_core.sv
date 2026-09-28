@@ -29,7 +29,7 @@ module rv_core #(
     logic pc_en;
     logic stall, flush, jump_branch;
 
-    assign jump_branch = e_brtaken;
+    assign jump_branch = pc_sel & e_brtaken;
     assign f_pc = jump_branch ? e_res : pc;
 
     // stall and flush logic instantiation
@@ -91,8 +91,8 @@ module rv_core #(
         .rs2_o(d_rs2),
         .funct7_o(d_funct7),
         .funct3_o(d_funct3),
-        .shamt_o(d_shamt),
-        .imm_o(d_imm)
+        .shamt_o(/*d_shamt*/),
+        .imm_o(/*d_imm*/)
     );
 
     // immediate generator signals
@@ -150,8 +150,8 @@ module rv_core #(
     //                     alu_A, mux_B, alu_B
 
     assign alu_A = (c_rs1sel) ? r_rs1data : pc;
-    assign mux_B = (c_rs2sel) ? r_rs2data : igen_imm;
-    assign alu_B = mux_B;
+    assign mux_B = r_rs2data;
+    assign alu_B = (c_rs2sel) ? r_rs2data : igen_imm;
 
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
     // Execute instantiation
