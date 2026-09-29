@@ -1,4 +1,4 @@
-`include "../code/constants.svh"
+`include "constants.svh"
 
 `timescale 1ns/1ps
 
@@ -40,7 +40,7 @@ module top_tb;
    // Latency counters to delay checks until instructions reach Writeback
    int ecall_delay_cnt    = 0;
    int program_delay_cnt  = 0;
-   localparam int PIPELINE_CYCLES = 5; // Adjust based on your pipeline depth
+   localparam int PIPELINE_CYCLES = 1; // Adjust based on your pipeline depth
 
    always_ff @(negedge clk) begin
       // --- ECALL TRIGGER & DELAY ---
