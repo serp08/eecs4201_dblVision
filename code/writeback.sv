@@ -45,7 +45,7 @@
                 writeback_data_o = imm_i;
             end
             default: begin
-                writeback_data_o = alu_res_i;
+                writeback_data_o = 32'd0;
             end
         endcase	
     end

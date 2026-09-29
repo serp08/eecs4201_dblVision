@@ -60,9 +60,7 @@ module decode #(
                  `OPCODE != `J_TYPE) 
                 ? insn_i[19:15] : 5'd0; 			   /* LH2???? */
         // Source registter rs2 for R-type, S-type, B-type instructions.
-        rs2_o = (`OPCODE != `I_TYPE && `OPCODE != `I_TYPE_L && `OPCODE != `I_TYPE_JALR && 
-                 `OPCODE != `U_TYPE_AUIPC && `OPCODE != `U_TYPE_LUI &&
-                 `OPCODE != `J_TYPE) 
+        rs2_o = (`OPCODE == `R_TYPE || `OPCODE == `S_TYPE || `OPCODE == `B_TYPE) 
                  ? insn_i[24:20] : 5'd0; /* LH2???? */
 
         // FUNCT7 for R-type and I-type shift (slli, srli, srai) instructions.

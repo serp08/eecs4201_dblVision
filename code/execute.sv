@@ -76,7 +76,7 @@ module alu #(
     always_comb begin
         case (alusel_i)
             // For branch, jal, and jalr instructions calculate new PC
-            `ALU_ADD: res_o = (opcode_i == `I_TYPE_JALR) ? (rs1_i + rs2_i) & ~32'd1 : rs1_i + rs2_i;
+            `ALU_ADD: res_o = rs1_i + rs2_i;
             `ALU_SUB: res_o = rs1_i - rs2_i;
             `ALU_AND: res_o = rs1_i & rs2_i;
             `ALU_OR:  res_o = rs1_i | rs2_i;
@@ -86,8 +86,11 @@ module alu #(
             `ALU_SRA: res_o = $signed(rs1_i) >>> rs2_i[4:0];
             `ALU_SLT:  res_o = ($signed(rs1_i) < $signed(rs2_i)) ? 32'd1 : 32'd0;
             `ALU_SLTU: res_o = (rs1_i < rs2_i) ? 32'd1 : 32'd0;
-            `ALU_NOP: res_o = (opcode_i == `B_TYPE) ? rs1_i + rs2_i : 32'd0;
             default: res_o = 32'd0; //default case, should not happen
         endcase
+        
+        if(opcode_i == `I_TYPE_JALR) begin // clear bit 0
+            res_o[0] = 1'b0;
+        end
     end
 endmodule : alu
