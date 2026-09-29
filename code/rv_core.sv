@@ -151,8 +151,8 @@ module rv_core #(
     //                     alu_A, mux_B, alu_B
 
     assign alu_A = (c_rs1sel) ? pc : r_rs1data;
-    assign mux_B = (c_rs2sel) ? r_rs2data : igen_imm;
-    assign alu_B = mux_B;
+    assign mux_B = r_rs2data;
+    assign alu_B = (c_rs2sel) ? mux_B : d_imm;
 
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
     // Execute instantiation
@@ -179,7 +179,7 @@ module rv_core #(
 
     // Read instruction from memory only if no reset.
     assign insn_en = 1'b1;
-    assign mem_data = r_rs2data;
+    assign mem_data = mux_B;
 
     // Memory instantiation
     memory #(
