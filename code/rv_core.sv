@@ -27,21 +27,20 @@ module rv_core #(
     logic [AWIDTH-1:0] f_pc, pc;
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
-    logic stall, flush;
-    logic [0:0]jump_branch;
+    logic stall, flush, jump_branch;
 
-    assign f_pc = jump_branch ? ((d_opcode == `I_TYPE_JALR) ? ((r_rs1data + d_imm) & {{(AWIDTH-1){1'b1}}, 1'b0}) : (d_pc + d_imm)) : d_pc;
-    assign jump_branch = ((d_opcode == `B_TYPE) && e_brtaken) || (d_opcode == `J_TYPE) || (d_opcode == `I_TYPE_JALR);
-    
+    assign jump_branch = c_pcsel & e_brtaken;
+    assign f_pc = jump_branch ? e_res : pc;
+
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
-    // stall_flush_logic stall_flush (
-    //     .hazard_i(1'b0),
-    //     .br_jump_i(jump_branch),
-    //     .pc_en_o(pc_en),
-    //     .stall_o(stall),
-    //     .flush_o(flush)
-    // );
+    stall_flush_logic stall_flush (
+        .hazard_i(1'b0),
+        .br_jump_i(jump_branch),
+        .pc_en_o(pc_en),
+        .stall_o(stall),
+        .flush_o(flush)
+    );
 
     // fetch instantiation
     fetch #(
@@ -150,9 +149,9 @@ module rv_core #(
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
 
-    assign alu_A = (c_rs1sel) ? pc : r_rs1data;
-    assign mux_B = (c_rs2sel) ? r_rs2data : igen_imm;
-    assign alu_B = mux_B;
+    assign alu_A = (c_rs1sel) ? r_rs1data : d_pc;
+    assign mux_B = r_rs2data;
+    assign alu_B = (c_rs2sel) ? mux_B : d_imm;
 
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
     // Execute instantiation
@@ -179,7 +178,7 @@ module rv_core #(
 
     // Read instruction from memory only if no reset.
     assign insn_en = 1'b1;
-    assign mem_data = r_rs2data;
+    assign mem_data = mux_B;
 
     // Memory instantiation
     memory #(
