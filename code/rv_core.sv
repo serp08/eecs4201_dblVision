@@ -28,10 +28,11 @@ module rv_core #(
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
-    logic jump_branch;
+    logic [0:0]jump_branch;
 
-    assign jump_branch = jump || (branch && e_brtaken);
-
+    assign f_pc = jump_branch ? ((d_opcode == `I_TYPE_JALR) ? ((r_rs1data + d_imm) & {{(AWIDTH-1){1'b1}}, 1'b0}) : (d_pc + d_imm)) : d_pc;
+    assign jump_branch = ((d_opcode == `B_TYPE) && e_brtaken) || (d_opcode == `J_TYPE) || (d_opcode == `I_TYPE_JALR);
+    
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     // stall_flush_logic stall_flush (
@@ -69,8 +70,6 @@ module rv_core #(
     logic [DWIDTH-1:0] d_imm;
     logic [DWIDTH-1:0] d_insn;
     logic [AWIDTH-1:0] d_pc;
-    logic [0:0] branch;
-    logic [0:0] jump;
 
     assign d_insn = f_insn;
     assign d_pc = pc;
@@ -94,9 +93,7 @@ module rv_core #(
         .funct7_o(d_funct7),
         .funct3_o(d_funct3),
         .shamt_o(d_shamt),
-        .imm_o(d_imm),
-        .is_branch(branch),
-        .is_jump(jump)
+        .imm_o(d_imm)
     );
 
     // immediate generator signals
@@ -182,7 +179,7 @@ module rv_core #(
 
     // Read instruction from memory only if no reset.
     assign insn_en = 1'b1;
-    assign mem_data = mux_B;
+    assign mem_data = r_rs2data;
 
     // Memory instantiation
     memory #(

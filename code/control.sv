@@ -60,11 +60,15 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 /* LH4??? */
 
   always_comb begin
+    pcsel_o   = 1'b0;
+    regwren_o = 1'b0;
+    rs1sel_o  = 1'b0; 
+    rs2sel_o  = 1'b0;
+    wbsel_o   = `WB_ALU;
+    alusel_o  = `ALU_NOP;
     case (opcode_i)
       `R_TYPE: begin
-        pcsel_o = 1'b0;
         regwren_o = 1'b1;
-        rs1sel_o = 1'b1;
         rs2sel_o = 1'b1;
         wbsel_o = `WB_ALU;
         case(funct3_i)
@@ -78,29 +82,52 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
           default: alusel_o = (funct7_i[5] == 1'b1) ? `ALU_SUB : `ALU_ADD; // default alu op: add
         endcase
       end
-      `I_TYPE_L: begin
-        pcsel_o = 1'b0;
+      `I_TYPE: begin
         regwren_o = 1'b1;
-        rs1sel_o = 1'b1;
-        rs2sel_o = 1'b0;
-        wbsel_o = `WB_MEM;
-        alusel_o = `ALU_ADD;
+        case (funct3_i)
+          `F3_SLT:    alusel_o = `ALU_SLT;
+          `F3_SLTU:   alusel_o = `ALU_SLTU;
+          `F3_SLEFT:  alusel_o = `ALU_SLL;
+          `F3_XOR:    alusel_o = `ALU_XOR;
+          `F3_SRIGHT: alusel_o = funct7_i[5] ? `ALU_SRA : `ALU_SRL;
+          `F3_OR:     alusel_o = `ALU_OR;
+          `F3_AND:    alusel_o = `ALU_AND;
+          default:    alusel_o = `ALU_ADD;
+        endcase
+      end
+      `I_TYPE_L: begin
+        regwren_o = 1'b1;
+        wbsel_o   = `WB_MEM;
+        alusel_o  = `ALU_ADD;
       end
       `S_TYPE: begin
-        pcsel_o = 1'b0;
-        regwren_o = 1'b0;
-        rs1sel_o = 1'b1;
-        rs2sel_o = 1'b0;
-        wbsel_o = 2'b00; // don't care
         alusel_o = `ALU_ADD;
       end
-      `J_TYPE, `I_TYPE_JALR: begin
-        pcsel_o = 1'b1;
+      `B_TYPE: begin
+        rs2sel_o = 1'b1; // Compare rs1 against rs2
+        alusel_o = `ALU_SUB;
+      end
+      `J_TYPE: begin
+        pcsel_o   = 1'b1;
         regwren_o = 1'b1;
-        rs1sel_o = 1'b1;
-        rs2sel_o = 0;
-        wbsel_o = `WB_PC4;
-        alusel_o = `ALU_ADD;
+        rs1sel_o  = 1'b1; // Select PC
+        wbsel_o   = `WB_PC4;
+        alusel_o  = `ALU_ADD;
+      end
+      `I_TYPE_JALR: begin
+        pcsel_o   = 1'b1;
+        regwren_o = 1'b1;
+        wbsel_o   = `WB_PC4;
+        alusel_o  = `ALU_ADD;
+      end
+      `U_TYPE_AUIPC: begin
+        regwren_o = 1'b1;
+        rs1sel_o  = 1'b1; // PC + upper immediate
+        alusel_o  = `ALU_ADD;
+      end
+      `U_TYPE_LUI: begin
+        regwren_o = 1'b1; // rs1 is x0 from decode
+        alusel_o  = `ALU_ADD;
       end
       default: begin
         wbsel_o = `WB_ALU;
