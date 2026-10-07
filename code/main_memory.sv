@@ -46,7 +46,7 @@ module main_memory #(
 );
 
     // Word-addressable memory
-    localparam int MEM_BYTES = `MEM_DEPTH;
+    localparam int MEM_BYTES = 1024;
     localparam int MEM_WORDS = MEM_BYTES / (DWIDTH/8);
 
     logic [DWIDTH-1:0] main_memory [0:MEM_WORDS-1];

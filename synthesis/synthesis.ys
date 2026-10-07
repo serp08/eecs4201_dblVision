@@ -3,26 +3,26 @@
 plugin -i slang
 
 # first setup the include paths
-verilog_defaults -add -Idesign-ctrl-alt-elite/code/
+verilog_defaults -add -Ieecs4201_dblVision/code/
 
-read_slang -Idesign-ctrl-alt-elite/code \
-    design-ctrl-alt-elite/code/branch_control.sv \
-    design-ctrl-alt-elite/code/decode.sv \
-    design-ctrl-alt-elite/code/execute.sv \
-    design-ctrl-alt-elite/code/fetch.sv \
-    design-ctrl-alt-elite/code/igen.sv \
-    design-ctrl-alt-elite/code/main_memory.sv \
-    design-ctrl-alt-elite/code/memory.sv \
-    design-ctrl-alt-elite/code/memory_controller.sv \
-    design-ctrl-alt-elite/code/control.sv \
-    design-ctrl-alt-elite/code/register_file.sv \
-    design-ctrl-alt-elite/code/stall_flush_logic.sv \
-    design-ctrl-alt-elite/code/writeback.sv \
-    design-ctrl-alt-elite/code/dx_reg.sv \
-    design-ctrl-alt-elite/code/fd_reg.sv \
-    design-ctrl-alt-elite/code/mwb_reg.sv \
-    design-ctrl-alt-elite/code/xm_reg.sv \
-    design-ctrl-alt-elite/code/rv_core.sv 
+read_slang -Ieecs4201_dblVision/code \
+    eecs4201_dblVision/code/branch_control.sv \
+    eecs4201_dblVision/code/decode.sv \
+    eecs4201_dblVision/code/execute.sv \
+    eecs4201_dblVision/code/fetch.sv \
+    eecs4201_dblVision/code/igen.sv \
+    eecs4201_dblVision/code/main_memory.sv \
+    eecs4201_dblVision/code/memory.sv \
+    eecs4201_dblVision/code/memory_controller.sv \
+    eecs4201_dblVision/code/control.sv \
+    eecs4201_dblVision/code/register_file.sv \
+    eecs4201_dblVision/code/stall_flush_logic.sv \
+    eecs4201_dblVision/code/writeback.sv \
+    eecs4201_dblVision/code/dx_reg.sv \
+    eecs4201_dblVision/code/fd_reg.sv \
+    eecs4201_dblVision/code/mwb_reg.sv \
+    eecs4201_dblVision/code/xm_reg.sv \
+    eecs4201_dblVision/code/rv_core.sv 
 
     echo on
     hierarchy -check -top rv_core
