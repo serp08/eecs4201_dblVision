@@ -18,11 +18,11 @@ read_slang -Icode \
     code/register_file.sv \
     code/stall_flush_logic.sv \
     code/writeback.sv \
+    code/rv_core.sv 
     # code/dx_reg.sv \
     # code/fd_reg.sv \
     # code/mwb_reg.sv \
     # code/xm_reg.sv \
-    code/rv_core.sv 
 
     echo on
     hierarchy -check -top rv_core

@@ -32,6 +32,23 @@ module rv_core #(
     logic [AWIDTH-1:0] redirect_pc; //pc on jump/branch
     logic [DWIDTH-1:0] ex_rs1_fwd, ex_rs2_fwd, e_wb_forward_value, wb_data; //forwarding signals
 
+
+    // synthesis declarations:
+    logic [6:0] id_ex_opcode;
+    logic [4:0] id_ex_rd;
+    logic [DWIDTH-1:0] id_ex_imm;
+    logic [AWIDTH-1:0] id_ex_pc;
+    logic id_ex_memren;
+
+    logic e_brtaken;
+    logic [DWIDTH - 1:0] r_rs1data, r_rs2data;
+
+    logic [4:0] m_wb_rd;
+    logic m_wb_regwren;
+
+
+    logic load_use_stall; 
+
     assign redirect_pc = (id_ex_opcode == `I_TYPE_JALR) ? ((ex_rs1_fwd + id_ex_imm) & {{(AWIDTH-1){1'b1}}, 1'b0}): (id_ex_pc + id_ex_imm); //calculates pc for jalr and branch inst
     assign f_pc = jump_branch ? redirect_pc : pc;
     assign jump_branch = ((id_ex_opcode == `B_TYPE) && e_brtaken) || (id_ex_opcode == `J_TYPE) || (id_ex_opcode == `I_TYPE_JALR);
@@ -165,7 +182,7 @@ module rv_core #(
 
     //load-use detection, stalling logic
     logic d_uses_rs1, d_uses_rs2; //signals to indicate rs1 or rs2 usage
-    logic load_use_stall; //stall signal
+    // logic load_use_stall; //stall signal
     always_comb begin
       d_uses_rs1 = 1'b0;
       d_uses_rs2 = 1'b0;
@@ -189,23 +206,23 @@ module rv_core #(
     assign load_use_stall = id_ex_memren && (id_ex_rd != 5'd0) && ((d_uses_rs1 && (id_ex_rd == d_rs1)) || (d_uses_rs2 && (id_ex_rd == d_rs2)));
 
     //ID/EX pipeline registers
-    logic [AWIDTH-1:0] id_ex_pc;
+    // logic [AWIDTH-1:0] id_ex_pc;
     logic [DWIDTH-1:0] id_ex_insn;
     logic [DWIDTH-1:0] id_ex_rs1data;
     logic [DWIDTH-1:0] id_ex_rs2data;
-    logic [6:0] id_ex_opcode;
-    logic [4:0] id_ex_rd;
+    // logic [6:0] id_ex_opcode;
+    // logic [4:0] id_ex_rd;
     logic [4:0] id_ex_rs1;
     logic [4:0] id_ex_rs2;
     logic [6:0] id_ex_funct7;
     logic [2:0] id_ex_funct3;
-    logic [DWIDTH-1:0] id_ex_imm;
+    // logic [DWIDTH-1:0] id_ex_imm;
     logic [3:0] id_ex_alusel;
     logic id_ex_regwren;
     logic id_ex_rs1sel;
     logic id_ex_rs2sel;
     logic [1:0] id_ex_wbsel;
-    logic id_ex_memren;
+    // logic id_ex_memren;
     logic id_ex_memwren;
 
     always_ff @(posedge clk) begin
@@ -261,7 +278,7 @@ module rv_core #(
     // ---------- EXECUTE STAGE --------- //
     // execute signals
     logic [DWIDTH - 1:0] alu_A, alu_B, mux_B, e_res;
-    logic e_brtaken;
+    // logic e_brtaken;
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
@@ -375,9 +392,9 @@ module rv_core #(
     //MEM/WB pipeline registers
     logic [AWIDTH-1:0] m_wb_pc;
     logic [DWIDTH-1:0] m_wb_res;
-    logic [4:0] m_wb_rd;
+    // logic [4:0] m_wb_rd;
     logic [1:0] m_wb_wbsel;
-    logic m_wb_regwren;
+    // logic m_wb_regwren;
     logic m_wb_memren;
     logic m_wb_memwren;
     logic [DWIDTH-1:0] m_wb_memory_data;
@@ -421,7 +438,7 @@ module rv_core #(
 
     // ---------- REGISTER FILE ------- //
     // register file signals
-    logic [DWIDTH - 1:0] r_rs1data, r_rs2data;
+    // logic [DWIDTH - 1:0] r_rs1data, r_rs2data;
     // Register file instantiation
     register_file #(
       .DWIDTH(DWIDTH)
