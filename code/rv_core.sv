@@ -69,10 +69,10 @@ module rv_core #(
       if (reset) begin
         if_id_pc   <= '0;
         if_id_insn <= `NOP;
-      end else if (jump_branch) begin
+      end else if (flush) begin
         if_id_pc   <= '0;
         if_id_insn <= `NOP; // discard the sequential-path instruction
-      end else begin
+      end else if (!stall) begin
         if_id_pc   <= pc;
         if_id_insn <= f_insn;
       end
@@ -163,7 +163,7 @@ module rv_core #(
         .alusel_o(c_alusel)
     );
 
-    //load-use detection
+    //load-use detection, stalling logic
     logic d_uses_rs1, d_uses_rs2; //signals to indicate rs1 or rs2 usage
     logic load_use_stall; //stall signal
     always_comb begin
@@ -228,6 +228,14 @@ module rv_core #(
         id_ex_wbsel    <= '0;
         id_ex_memren   <= 1'b0;
         id_ex_memwren  <= 1'b0;
+      end else if (stall||flush) begin
+        id_ex_insn <= `NOP;
+        id_ex_opcode <= '0;
+        id_ex_regwren <= 1'b0;
+        id_ex_memren <= 1'b0;
+        id_ex_memwren <= 1'b0;
+        id_ex_wbsel <= `WB_ALU;
+        id_ex_alusel <= `ALU_NOP;
       end else begin
         id_ex_pc       <= d_pc;
         id_ex_insn     <= d_insn;
@@ -280,7 +288,7 @@ module rv_core #(
       .brtaken_o(e_brtaken)
     );
 
-    //WX/MEM pipeline registers
+    //EX/MEM pipeline registers
     logic [AWIDTH-1:0] e_wb_pc;
     logic [DWIDTH-1:0] e_wb_insn;
     logic [DWIDTH-1:0] e_wb_res;
@@ -311,7 +319,7 @@ module rv_core #(
         e_wb_rd          <= id_ex_rd;
         e_wb_wbsel       <= id_ex_wbsel;
         e_wb_regwren     <= id_ex_regwren;
-        e_wb_store_data  <= id_ex_rs2data;
+        e_wb_store_data  <= ex_rs2_fwd;
         e_wb_funct3      <= id_ex_funct3;
         e_wb_memren      <= id_ex_memren;
         e_wb_memwren     <= id_ex_memwren;        
