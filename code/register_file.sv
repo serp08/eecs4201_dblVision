@@ -59,6 +59,12 @@
     always_comb begin
         rs1data_o = x[rs1_i];
         rs2data_o = x[rs2_i];
+
+        //bypass logic 
+        if (!rst && regwren_i && (rd_i != 5'd0)) begin
+            if (rd_i == rs1_i) rs1data_o = datawb_i;
+            if (rd_i == rs2_i) rs2data_o = datawb_i;
+        end
     end
 
 endmodule : register_file
