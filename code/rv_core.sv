@@ -28,9 +28,9 @@ module rv_core #(
     logic [DWIDTH-1:0] f_insn;
     logic pc_en;
     logic stall, flush;
-    logic [0:0]jump_branch; //jump/branch signal to fetch
+    logic jump_branch; //jump/branch signal to fetch
     logic [AWIDTH-1:0] redirect_pc; //pc on jump/branch
-    logic [DWIDTH-1:0] ex_rs1_fwd, ex_rs2_fwd, e_wb_forward_value, wb_data; //forwarding signals
+    logic [DWIDTH-1:0] ex_rs1_fwd, ex_rs2_fwd, wb_data; //forwarding signals
 
     assign redirect_pc = (id_ex_opcode == `I_TYPE_JALR) ? ((ex_rs1_fwd + id_ex_imm) & {{(AWIDTH-1){1'b1}}, 1'b0}): (id_ex_pc + id_ex_imm); //calculates pc for jalr and branch inst
     assign f_pc = jump_branch ? redirect_pc : pc;
@@ -163,30 +163,16 @@ module rv_core #(
         .alusel_o(c_alusel)
     );
 
-    //load-use detection, stalling logic
-    logic d_uses_rs1, d_uses_rs2; //signals to indicate rs1 or rs2 usage
-    logic load_use_stall; //stall signal
-    always_comb begin
-      d_uses_rs1 = 1'b0;
-      d_uses_rs2 = 1'b0;
-      case (d_opcode)
-        `R_TYPE: begin
-            d_uses_rs1 = 1'b1;
-            d_uses_rs2 = 1'b1;
-        end
-        `I_TYPE, `I_TYPE_L, `I_TYPE_JALR: d_uses_rs1 = 1'b1;
-        `S_TYPE, `B_TYPE: begin
-            d_uses_rs1 = 1'b1;
-            d_uses_rs2 = 1'b1;
-        end
-        default: begin
-            d_uses_rs1 = 1'b0;
-            d_uses_rs2 = 1'b0;
-        end
-      endcase
-    end
-
-    assign load_use_stall = id_ex_memren && (id_ex_rd != 5'd0) && ((d_uses_rs1 && (id_ex_rd == d_rs1)) || (d_uses_rs2 && (id_ex_rd == d_rs2)));
+    //load-use detection unit
+    logic load_use_stall;
+    load_use_detection_unit load_use_detection_unit1 (
+        .d_opcode(d_opcode),
+        .id_ex_rd(id_ex_rd),
+        .d_rs1(d_rs1),
+        .d_rs2(d_rs2),
+        .id_ex_memren(id_ex_memren),
+        .load_use_stall(load_use_stall)
+    );
 
     //ID/EX pipeline registers
     logic [AWIDTH-1:0] id_ex_pc;
@@ -270,6 +256,28 @@ module rv_core #(
     assign mux_B = id_ex_rs2sel ? ex_rs2_fwd : id_ex_imm;
     assign alu_B = mux_B;
 
+    forwarding_unit #(
+        .DWIDTH ( DWIDTH )
+    ) u_forwarding (
+        .e_wb_wbsel(e_wb_wbsel),
+        .e_wb_pc(e_wb_pc),
+        .m_data_o(m_data_o),
+        .e_wb_res(e_wb_res),
+        .e_wb_regwren(e_wb_regwren),
+        .e_wb_rd(e_wb_rd),
+        .m_wb_regwren(m_wb_regwren),
+        .m_wb_rd(m_wb_rd),
+        .wb_data(wb_data),
+        .id_ex_rs1(id_ex_rs1),
+        .id_ex_rs2(id_ex_rs2),
+        .id_ex_rs1data(id_ex_rs1data),
+        .id_ex_rs2data(id_ex_rs2data),
+        .id_ex_rs2sel(id_ex_rs2sel),
+        .id_ex_memwren(id_ex_memwren),
+        .ex_rs1_fwd(ex_rs1_fwd), 
+        .ex_rs2_fwd(ex_rs2_fwd)
+    );
+
     // Logic hole 6 (LH6): Please see execute.sv for details on LH6
     // Execute instantiation
     alu #(
@@ -325,7 +333,7 @@ module rv_core #(
         e_wb_memwren     <= id_ex_memwren;        
       end
     end
-    
+
     // ---------- MEMORY STAGE ---------- //
     logic insn_en;
     logic [DWIDTH-1:0] m_data_o;
@@ -354,23 +362,6 @@ module rv_core #(
         .insn_o(f_insn),
         .data_o(m_data_o)
     );
-
-    //forwarding logic
-    assign e_wb_forward_value = (e_wb_wbsel  == `WB_PC4) ? e_wb_pc + 32'd4  : (e_wb_wbsel == `WB_MEM ? m_data_o : e_wb_res);
-
-    always_comb begin
-      ex_rs1_fwd = id_ex_rs1data;
-      if(e_wb_regwren && (e_wb_rd != 0) && (e_wb_rd == id_ex_rs1))
-        ex_rs1_fwd = e_wb_forward_value;
-      else if (m_wb_regwren && (m_wb_rd != 0) && (m_wb_rd == id_ex_rs1))
-        ex_rs1_fwd = wb_data;
-
-      ex_rs2_fwd = id_ex_rs2data;
-      if((id_ex_rs2sel || id_ex_memwren) && e_wb_regwren && (e_wb_rd != 0) && (e_wb_rd == id_ex_rs2))
-        ex_rs2_fwd = e_wb_forward_value;
-      else if ((id_ex_rs2sel || id_ex_memwren) && m_wb_regwren && (m_wb_rd != 0) && (m_wb_rd == id_ex_rs2))
-        ex_rs2_fwd = wb_data;
-    end
     
     //MEM/WB pipeline registers
     logic [AWIDTH-1:0] m_wb_pc;
