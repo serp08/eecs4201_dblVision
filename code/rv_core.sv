@@ -144,6 +144,8 @@ module rv_core #(
     wire c_memwren;
     wire [1:0] c_wbsel;
     wire [3:0] c_alusel;
+    logic m_signal; // signal to indicate if instruction is multiply/divide instruction
+    
     // control instantiation
     control #(
         .DWIDTH(32)
@@ -160,7 +162,8 @@ module rv_core #(
         .memren_o(c_memren),
         .memwren_o(c_memwren),
         .wbsel_o(c_wbsel),
-        .alusel_o(c_alusel)
+        .alusel_o(c_alusel),
+        .m_signal(m_signal)
     );
 
     //load-use detection unit
@@ -193,6 +196,7 @@ module rv_core #(
     logic [1:0] id_ex_wbsel;
     logic id_ex_memren;
     logic id_ex_memwren;
+    logic id_ex_m_signal;
 
     always_ff @(posedge clk) begin
       if (reset) begin
@@ -214,6 +218,7 @@ module rv_core #(
         id_ex_wbsel    <= '0;
         id_ex_memren   <= 1'b0;
         id_ex_memwren  <= 1'b0;
+        id_ex_m_signal <= 1'b0;
       end else if (stall||flush) begin
         id_ex_insn <= `NOP;
         id_ex_opcode <= '0;
@@ -240,7 +245,8 @@ module rv_core #(
         id_ex_rs2sel   <= c_rs2sel;
         id_ex_wbsel    <= c_wbsel;
         id_ex_memren   <= c_memren;
-        id_ex_memwren  <= c_memwren;        
+        id_ex_memwren  <= c_memwren; 
+        id_ex_m_signal <= m_signal;       
       end
     end
 
