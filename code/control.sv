@@ -43,7 +43,8 @@ module control #(
     output logic memren_o,
     output logic memwren_o,
     output logic [1:0] wbsel_o,
-    output logic [3:0] alusel_o
+    output logic [3:0] alusel_o,
+    output logic m_signal
 );
 
 assign memren_o = (opcode_i == `I_TYPE_L);
@@ -54,9 +55,6 @@ assign immsel_o = !(opcode_i == `R_TYPE);
                        that is crucial for correctness. Pay close attention to
                        this logic.
 */
-
-logic is_jump;
-assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
 /* LH4??? */
 
   always_comb begin
@@ -66,11 +64,16 @@ assign is_jump = (opcode_i == `J_TYPE) || (opcode_i == `I_TYPE_JALR);
     rs2sel_o  = 1'b0;
     wbsel_o   = `WB_ALU;
     alusel_o  = `ALU_NOP;
+    m_signal  = 1'b0;
     case (opcode_i)
       `R_TYPE: begin
         regwren_o = 1'b1;
         rs2sel_o = 1'b1;
         wbsel_o = `WB_ALU;
+        case(funct7_i)
+          `F7_M: m_signal = 1'b1;
+          default: m_signal = 1'b0;
+        endcase
         case(funct3_i)
           `F3_SLT: alusel_o = `ALU_SLT;
           `F3_SLTU: alusel_o = `ALU_SLTU;
