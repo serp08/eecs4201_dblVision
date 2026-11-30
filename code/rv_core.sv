@@ -39,7 +39,7 @@ module rv_core #(
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     stall_flush_logic stall_flush (
-        .hazard_i(load_use_stall),
+        .hazard_i(load_use_stall || mul_wait),
         .br_jump_i(jump_branch),
         .pc_en_o(pc_en),
         .stall_o(stall),
@@ -113,8 +113,8 @@ module rv_core #(
         .rs2_o(d_rs2),
         .funct7_o(d_funct7),
         .funct3_o(d_funct3),
-        .shamt_o(d_shamt),
-        .imm_o(d_imm)
+        .shamt_o(),
+        .imm_o()
     );
 
     // immediate generator signals
@@ -219,6 +219,8 @@ module rv_core #(
         id_ex_memren   <= 1'b0;
         id_ex_memwren  <= 1'b0;
         id_ex_m_signal <= 1'b0;
+      end else if (mul_wait) begin
+        //do nothing, stall the pipeline until mul/div is done
       end else if (stall||flush) begin
         id_ex_insn <= `NOP;
         id_ex_opcode <= '0;
@@ -254,6 +256,9 @@ module rv_core #(
     // execute signals
     logic [DWIDTH - 1:0] alu_A, alu_B, mux_B, e_res;
     logic e_brtaken;
+    logic [DWIDTH-1:0] mul_result;
+    logic mul_wait;
+    assign mul_wait = is_mul_ex && !mul_done;
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
@@ -262,15 +267,31 @@ module rv_core #(
     assign mux_B = id_ex_rs2sel ? ex_rs2_fwd : id_ex_imm;
     assign alu_B = mux_B;
 
+    m_extension_unit #(
+        .DWIDTH(DWIDTH)
+    ) mul_unit (
+        .clk(clk),
+        .rst(reset),
+        .start_i(mul_start),
+        .opcode_i(id_ex_opcode),
+        .funct7_i(id_ex_funct7),
+        .funct3_i(id_ex_funct3),
+        .rs1_i(ex_rs1_fwd),
+        .rs2_i(ex_rs2_fwd),
+        .busy_o(mul_busy),
+        .done_o(mul_done),
+        .res_o(mul_result)
+    );
+
     forwarding_unit #(
         .DWIDTH ( DWIDTH )
     ) u_forwarding (
-        .e_wb_wbsel(e_wb_wbsel),
-        .e_wb_pc(e_wb_pc),
+        .e_wb_wbsel(ex_mem_wbsel),
+        .e_wb_pc(ex_mem_pc),
         .m_data_o(m_data_o),
-        .e_wb_res(e_wb_res),
-        .e_wb_regwren(e_wb_regwren),
-        .e_wb_rd(e_wb_rd),
+        .e_wb_res(ex_mem_res),
+        .e_wb_regwren(ex_mem_regwren),
+        .e_wb_rd(ex_mem_rd),
         .m_wb_regwren(m_wb_regwren),
         .m_wb_rd(m_wb_rd),
         .wb_data(wb_data),
@@ -303,43 +324,72 @@ module rv_core #(
     );
 
     //EX/MEM pipeline registers
-    logic [AWIDTH-1:0] e_wb_pc;
-    logic [DWIDTH-1:0] e_wb_insn;
-    logic [DWIDTH-1:0] e_wb_res;
-    logic [4:0] e_wb_rd;
-    logic [1:0] e_wb_wbsel;
-    logic e_wb_regwren;
-    logic [DWIDTH-1:0] e_wb_store_data;
-    logic [2:0] e_wb_funct3;
-    logic e_wb_memren;
-    logic e_wb_memwren;
+    logic [AWIDTH-1:0] ex_mem_pc;
+    logic [DWIDTH-1:0] ex_mem_res;
+    logic [4:0] ex_mem_rd;
+    logic [1:0] ex_mem_wbsel;
+    logic ex_mem_regwren;
+    logic [DWIDTH-1:0] ex_mem_store_data;
+    logic [2:0] ex_mem_funct3;
+    logic ex_mem_memren;
+    logic ex_mem_memwren;
+    logic [DWIDTH-1:0] execute_result;
+
+    assign execute_result = (is_mul_ex && mul_done) ? mul_result : e_res;
 
     always_ff @(posedge clk) begin
       if (reset) begin
-        e_wb_pc          <= '0;
-        e_wb_insn        <= `NOP;
-        e_wb_res         <= '0;
-        e_wb_rd          <= '0;
-        e_wb_wbsel       <= '0;
-        e_wb_regwren     <= 1'b0;
-        e_wb_store_data  <= '0;
-        e_wb_funct3      <= '0;
-        e_wb_memren      <= 1'b0;
-        e_wb_memwren     <= 1'b0;
+        ex_mem_pc          <= '0;
+        ex_mem_res         <= '0;
+        ex_mem_rd          <= '0;
+        ex_mem_wbsel       <= '0;
+        ex_mem_regwren     <= 1'b0;
+        ex_mem_store_data  <= '0;
+        ex_mem_funct3      <= '0;
+        ex_mem_memren      <= 1'b0;
+        ex_mem_memwren     <= 1'b0;
+      end else if (mul_wait) begin
+        ex_mem_regwren    <= 1'b0;
+        ex_mem_memren     <= 1'b0;
+        ex_mem_memwren    <= 1'b0;
+        ex_mem_wbsel      <= `WB_ALU;
       end else begin
-        e_wb_pc          <= id_ex_pc;
-        e_wb_insn        <= id_ex_insn;
-        e_wb_res         <= e_res;
-        e_wb_rd          <= id_ex_rd;
-        e_wb_wbsel       <= id_ex_wbsel;
-        e_wb_regwren     <= id_ex_regwren;
-        e_wb_store_data  <= ex_rs2_fwd;
-        e_wb_funct3      <= id_ex_funct3;
-        e_wb_memren      <= id_ex_memren;
-        e_wb_memwren     <= id_ex_memwren;        
+        ex_mem_pc          <= id_ex_pc;
+        ex_mem_res         <= execute_result;
+        ex_mem_rd          <= id_ex_rd;
+        ex_mem_wbsel       <= id_ex_wbsel;
+        ex_mem_regwren     <= id_ex_regwren;
+        ex_mem_store_data  <= ex_rs2_fwd;
+        ex_mem_funct3      <= id_ex_funct3;
+        ex_mem_memren      <= id_ex_memren;
+        ex_mem_memwren     <= id_ex_memwren;        
       end
     end
 
+    /* logic for detecting multiply instructions */
+    logic is_mul_ex;
+    logic mul_start;
+    logic mul_issued_q;
+    logic mul_busy, mul_done;
+
+    assign is_mul_ex =
+    (id_ex_opcode == `R_TYPE) &&
+    (id_ex_funct7 == `F7_M) &&
+    (id_ex_funct3 <= 3'b011);
+
+    assign mul_start = is_mul_ex && !mul_issued_q && !mul_busy;
+
+    always_ff @(posedge clk) begin
+      if (reset) begin
+        mul_issued_q <= 1'b0;
+      end else if (mul_done) begin
+        mul_issued_q <= 1'b0;
+      end else if (mul_start) begin
+        mul_issued_q <= 1'b1;
+      end
+    end
+
+    
     // ---------- MEMORY STAGE ---------- //
     logic insn_en;
     logic [DWIDTH-1:0] m_data_o;
@@ -347,7 +397,7 @@ module rv_core #(
 
     // Read instruction from memory only if no reset.
     assign insn_en = 1'b1;
-    assign mem_data = e_wb_store_data;
+    assign mem_data = ex_mem_store_data;
 
     // Memory instantiation
     memory #(
@@ -359,11 +409,11 @@ module rv_core #(
         .clk(clk),
         .rst(reset),
         .pc_i(pc),
-        .addr_i(e_wb_res),
-        .data_i(e_wb_store_data),
-        .funct3_i(e_wb_funct3),
-        .memren_i(e_wb_memren),
-        .memwren_i(e_wb_memwren),
+        .addr_i(ex_mem_res),
+        .data_i(ex_mem_store_data),
+        .funct3_i(ex_mem_funct3),
+        .memren_i(ex_mem_memren),
+        .memwren_i(ex_mem_memwren),
         .insnen_i(insn_en),
         .insn_o(f_insn),
         .data_o(m_data_o)
@@ -390,13 +440,13 @@ module rv_core #(
         m_wb_memwren     <= 1'b0;
         m_wb_memory_data <= '0;
       end else begin
-        m_wb_pc          <= e_wb_pc;
-        m_wb_res         <= e_wb_res;
-        m_wb_rd          <= e_wb_rd;
-        m_wb_wbsel       <= e_wb_wbsel;
-        m_wb_regwren     <= e_wb_regwren;
-        m_wb_memren      <= e_wb_memren;
-        m_wb_memwren     <= e_wb_memwren;
+        m_wb_pc          <= ex_mem_pc;
+        m_wb_res         <= ex_mem_res;
+        m_wb_rd          <= ex_mem_rd;
+        m_wb_wbsel       <= ex_mem_wbsel;
+        m_wb_regwren     <= ex_mem_regwren;
+        m_wb_memren      <= ex_mem_memren;
+        m_wb_memwren     <= ex_mem_memwren;
         m_wb_memory_data <= m_data_o;        
       end
     end
