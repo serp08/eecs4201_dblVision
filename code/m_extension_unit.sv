@@ -1,3 +1,5 @@
+`include "constants.svh"
+
 module m_extension_unit #(
     parameter int DWIDTH=32
 )(
@@ -17,13 +19,33 @@ module m_extension_unit #(
 localparam int COUNT_W = $clog2(DWIDTH);
 localparam logic [COUNT_W-1:0] LAST_ITERATION = COUNT_W'(DWIDTH - 1);
 
+localparam logic [6:0] OPCODE_OP = `R_TYPE; // R-type opcode used for M-extension as well
+localparam logic [6:0] FUNCT7_M  = `F7_M; // funct7 for M-extension
+
+// Shared registers
+logic [2:0] funct3_q;
+logic [COUNT_W-1:0] iteration_q; // step counter, counts from 0 to DWIDTH-1
+
+
+//  MUL registers
 logic [2*DWIDTH-1:0] accumulator_q; //the sum of terms added currently in the multiplication process 
 logic [2*DWIDTH-1:0] multiplicand_q; //the first input that is shifted to the position corresponding to the bit being processed in the second input
 logic [DWIDTH-1:0] multiplier_q; //multiplier bits that have not yet processed
-logic [2:0] funct3_q;
 logic negate_product_q; // bit signal that indicates a negated product 
-logic [COUNT_W-1:0] iteration_q; //multiplication step counter, counts from 0 to DWIDTH-1
 
+// DIV registers
+logic [DWIDTH-1:0] remainder_q; // partial remainder
+logic [DWIDTH-1:0] quotient_q; // quotient bits shift in at the LSB
+logic [DWIDTH-1:0] divisor_q; // divisor
+logic negate_quotient_q;
+logic negate_remainder_q;
+
+
+// decode logic operands
+logic m_op_valid;
+assign m_op_valid = (opcode_i == OPCODE_OP) && (funct7_i == FUNCT7_M); //
+
+// MUL operands
 logic signed_a, signed_b;
 logic [DWIDTH-1:0] magnitude_a, magnitude_b;
 logic [2*DWIDTH-1:0] accumulator_next, product_next;
@@ -52,7 +74,35 @@ always_comb begin
         product_next = (~accumulator_next) + {{(2*DWIDTH-1){1'b0}}, 1'b1};
 end
 
-//updates the stored registers based on the current state of the multiplication process
+// div operand prep
+logic div_signed, dividend_neg, divisor_neg;
+logic [DWIDTH-1:0] abs_dividend, abs_divisor;
+
+logic div_ge; // subtraction
+logic [DWIDTH:0] div_shifted, div_diff; // remainder + next dividend bit
+logic [DWIDTH-1:0] remainder_next, quotient_next, quotient_final, remainder_final;
+ 
+always_comb begin
+    div_signed = !funct3_i[0];
+    dividend_neg = div_signed && rs1_i[DWIDTH-1];
+    divisor_neg = div_signed && rs2_i[DWIDTH-1];
+
+    abs_dividend = dividend_neg ? ((~rs1_i) + {{(DWIDTH-1){1'b0}}, 1'b1}) : rs1_i;
+    abs_divisor = divisor_neg ? ((~rs2_i) + {{(DWIDTH-1){1'b0}}, 1'b1}) : rs2_i;
+
+    div_shifted = {remainder_q, quotient_q[DWIDTH-1]};
+    div_ge = (div_shifted >= {1'b0, divisor_q});
+    div_diff = div_shifted - {1'b0, divisor_q};
+
+
+    remainder_next = div_ge ? div_diff[DWIDTH-1:0] : div_shifted[DWIDTH-1:0];
+    quotient_next = {quotient_q[DWIDTH-2:0], div_ge};
+
+    quotient_final = negate_quotient_q ? ((~quotient_next) + {{(DWIDTH-1){1'b0}}, 1'b1}) : quotient_next;
+    remainder_final = negate_remainder_q ? ((~remainder_next) + {{(DWIDTH-1){1'b0}}, 1'b1}) : remainder_next;
+end
+
+//updates the stored registers based on the current state of the process
 always_ff @(posedge clk) begin
     if (rst) begin
         busy_o           <= 1'b0;
@@ -64,34 +114,65 @@ always_ff @(posedge clk) begin
         funct3_q         <= '0;
         negate_product_q <= 1'b0;
         iteration_q      <= '0;
+        // div
+        remainder_q        <= '0;
+        quotient_q         <= '0;
+        divisor_q          <= '0;
+        negate_quotient_q  <= 1'b0;
+        negate_remainder_q <= 1'b0;
     end else begin
         done_o <= 1'b0;
 
-        if (!busy_o) begin
-            // funct3 000-011 are MUL, MULH, MULHSU, and MULHU.
-            if (start_i && (opcode_i == `R_TYPE) && (funct7_i == `F7_M) && (funct3_i <= 3'b011)) begin
-                busy_o           <= 1'b1;
-                accumulator_q    <= '0;
-                multiplicand_q   <= {{DWIDTH{1'b0}}, magnitude_a};
-                multiplier_q     <= magnitude_b;
-                funct3_q         <= funct3_i;
-                negate_product_q <= ((signed_a && rs1_i[DWIDTH-1]) ^ (signed_b && rs2_i[DWIDTH-1]));
-                iteration_q      <= '0;
+         if (!busy_o) begin
+            if (start_i && m_op_valid && !busy_o && !done_o || (start_i && (opcode_i == `R_TYPE) && (funct7_i == `F7_M) && (funct3_i <= 3'b011))) begin
+                busy_o <= 1'b1;
+                funct3_q <= funct3_i;
+                iteration_q <= '0;
+
+                if (funct3_i[2]) begin
+                    // DIV, DIVU, REM, REMU
+                    remainder_q        <= '0;
+                    quotient_q         <= abs_dividend;
+                    divisor_q          <= abs_divisor;
+                    negate_quotient_q  <= (dividend_neg ^ divisor_neg) 
+                                            && (rs2_i != '0);
+                    negate_remainder_q <= dividend_neg;
+                end else begin
+                    // funct3 000-011 are MUL, MULH, MULHSU, and MULHU.
+                    accumulator_q    <= '0;
+                    multiplicand_q   <= {{DWIDTH{1'b0}}, magnitude_a};
+                    multiplier_q     <= magnitude_b;
+                    negate_product_q <=
+                        ((signed_a && rs1_i[DWIDTH-1]) ^
+                        (signed_b && rs2_i[DWIDTH-1]));
+                end
             end
         end else begin
-            accumulator_q  <= accumulator_next;
-            multiplicand_q <= multiplicand_q << 1;
-            multiplier_q   <= multiplier_q >> 1;
+            if (funct3_q[2]) begin
+                remainder_q <= remainder_next;
+                quotient_q  <= quotient_next;
+            end else begin
+                accumulator_q  <= accumulator_next;
+                multiplicand_q <= multiplicand_q << 1;
+                multiplier_q   <= multiplier_q >> 1;
+            end
 
             if (iteration_q == LAST_ITERATION) begin
                 busy_o <= 1'b0;
                 done_o <= 1'b1;
 
-                if (funct3_q == 3'b000)
-                    res_o <= product_next[DWIDTH-1:0]; // MUL
-                else
-                    res_o <= product_next[2*DWIDTH-1:DWIDTH]; // High half
+                if (funct3_q[2]) begin
+                    if (funct3_q[1])
+                        res_o <= remainder_final;  // REM, REMU
+                    else
+                        res_o <= quotient_final;   // DIV, DIVU
                 end else begin
+                    if (funct3_q == 3'b000)
+                        res_o <= product_next[DWIDTH-1:0]; // MUL
+                    else
+                        res_o <= product_next[2*DWIDTH-1:DWIDTH]; // High half
+                end 
+            end else begin
                     iteration_q <= iteration_q + 1'b1;
             end
         end

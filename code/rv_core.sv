@@ -39,7 +39,7 @@ module rv_core #(
     // stall and flush logic instantiation
     // For stage 1, you do not need to modify this
     stall_flush_logic stall_flush (
-        .hazard_i(load_use_stall || mul_wait),
+        .hazard_i(load_use_stall || mx_wait),
         .br_jump_i(jump_branch),
         .pc_en_o(pc_en),
         .stall_o(stall),
@@ -219,7 +219,7 @@ module rv_core #(
         id_ex_memren   <= 1'b0;
         id_ex_memwren  <= 1'b0;
         id_ex_m_signal <= 1'b0;
-      end else if (mul_wait) begin
+      end else if (mx_wait) begin
         //do nothing, stall the pipeline until mul/div is done
       end else if (stall||flush) begin
         id_ex_insn <= `NOP;
@@ -254,11 +254,11 @@ module rv_core #(
 
     // ---------- EXECUTE STAGE --------- //
     // execute signals
-    logic [DWIDTH - 1:0] alu_A, alu_B, mux_B, e_res;
+    logic [DWIDTH - 1:0] alu_A, alu_B, mux_B, ex_res;
     logic e_brtaken;
-    logic [DWIDTH-1:0] mul_result;
-    logic mul_wait;
-    assign mul_wait = is_mul_ex && !mul_done;
+    logic [DWIDTH-1:0] mx_result;
+    logic mx_wait;
+    assign mx_wait = is_mx_ex && !mx_done;
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
@@ -269,18 +269,18 @@ module rv_core #(
 
     m_extension_unit #(
         .DWIDTH(DWIDTH)
-    ) mul_unit (
+    ) mx_unit (
         .clk(clk),
         .rst(reset),
-        .start_i(mul_start),
+        .start_i(mx_start),
         .opcode_i(id_ex_opcode),
         .funct7_i(id_ex_funct7),
         .funct3_i(id_ex_funct3),
         .rs1_i(ex_rs1_fwd),
         .rs2_i(ex_rs2_fwd),
-        .busy_o(mul_busy),
-        .done_o(mul_done),
-        .res_o(mul_result)
+        .busy_o(mx_busy),
+        .done_o(mx_done),
+        .res_o(mx_result)
     );
 
     forwarding_unit #(
@@ -319,7 +319,7 @@ module rv_core #(
       .opcode_i(id_ex_opcode),
       .imm_i(id_ex_imm),
       .alusel_i(id_ex_alusel),
-      .res_o(e_res),
+      .res_o(ex_res),
       .brtaken_o(e_brtaken)
     );
 
@@ -335,7 +335,7 @@ module rv_core #(
     logic ex_mem_memwren;
     logic [DWIDTH-1:0] execute_result;
 
-    assign execute_result = (is_mul_ex && mul_done) ? mul_result : e_res;
+    assign execute_result = (is_mx_ex && mx_done) ? mx_result : e_res;
 
     always_ff @(posedge clk) begin
       if (reset) begin
@@ -348,7 +348,7 @@ module rv_core #(
         ex_mem_funct3      <= '0;
         ex_mem_memren      <= 1'b0;
         ex_mem_memwren     <= 1'b0;
-      end else if (mul_wait) begin
+      end else if (mx_wait) begin
         ex_mem_regwren    <= 1'b0;
         ex_mem_memren     <= 1'b0;
         ex_mem_memwren    <= 1'b0;
@@ -366,26 +366,23 @@ module rv_core #(
       end
     end
 
-    /* logic for detecting multiply instructions */
-    logic is_mul_ex;
-    logic mul_start;
-    logic mul_issued_q;
-    logic mul_busy, mul_done;
+    /* logic for detecting m-instructions */
+    logic is_mx_ex;
+    logic mx_start;
+    logic mx_issued_q;
+    logic mx_busy, mx_done;
 
-    assign is_mul_ex =
-    (id_ex_opcode == `R_TYPE) &&
-    (id_ex_funct7 == `F7_M) &&
-    (id_ex_funct3 <= 3'b011);
+    assign is_mx_ex = id_ex_m_signal;
 
-    assign mul_start = is_mul_ex && !mul_issued_q && !mul_busy;
+    assign mx_start = is_mx_ex && !mx_issued_q && !mx_busy;
 
     always_ff @(posedge clk) begin
       if (reset) begin
-        mul_issued_q <= 1'b0;
-      end else if (mul_done) begin
-        mul_issued_q <= 1'b0;
-      end else if (mul_start) begin
-        mul_issued_q <= 1'b1;
+        mx_issued_q <= 1'b0;
+      end else if (mx_done) begin
+        mx_issued_q <= 1'b0;
+      end else if (mx_start) begin
+        mx_issued_q <= 1'b1;
       end
     end
 
