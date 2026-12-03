@@ -335,7 +335,7 @@ module rv_core #(
     logic ex_mem_memwren;
     logic [DWIDTH-1:0] execute_result;
 
-    assign execute_result = (is_mx_ex && mx_done) ? mx_result : e_res;
+    assign execute_result = (is_mx_ex && mx_done) ? mx_result : ex_res;
 
     always_ff @(posedge clk) begin
       if (reset) begin

@@ -124,7 +124,7 @@ always_ff @(posedge clk) begin
         done_o <= 1'b0;
 
          if (!busy_o) begin
-            if (start_i && m_op_valid && !busy_o && !done_o || (start_i && (opcode_i == `R_TYPE) && (funct7_i == `F7_M) && (funct3_i <= 3'b011))) begin
+            if ((start_i && m_op_valid && funct3_i[2]) || (start_i && m_op_valid && !funct3_i[2])) begin
                 busy_o <= 1'b1;
                 funct3_q <= funct3_i;
                 iteration_q <= '0;
