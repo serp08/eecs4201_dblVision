@@ -31,6 +31,61 @@ module rv_core #(
     logic jump_branch; //jump/branch signal to fetch
     logic [AWIDTH-1:0] redirect_pc; //pc on jump/branch
     logic [DWIDTH-1:0] ex_rs1_fwd, ex_rs2_fwd, wb_data; //forwarding signals
+    logic load_use_stall;
+    logic [DWIDTH-1:0] r_rs1data, r_rs2data;
+
+    // ID/EX pipeline signals
+    logic [AWIDTH-1:0] id_ex_pc;
+    logic [DWIDTH-1:0] id_ex_insn;
+    logic [DWIDTH-1:0] id_ex_rs1data;
+    logic [DWIDTH-1:0] id_ex_rs2data;
+    logic [6:0] id_ex_opcode;
+    logic [4:0] id_ex_rd;
+    logic [4:0] id_ex_rs1;
+    logic [4:0] id_ex_rs2;
+    logic [6:0] id_ex_funct7;
+    logic [2:0] id_ex_funct3;
+    logic [DWIDTH-1:0] id_ex_imm;
+    logic [3:0] id_ex_alusel;
+    logic id_ex_regwren;
+    logic id_ex_rs1sel;
+    logic id_ex_rs2sel;
+    logic [1:0] id_ex_wbsel;
+    logic id_ex_memren;
+    logic id_ex_memwren;
+    logic id_ex_m_signal;
+
+    // mx signals
+    logic e_brtaken;
+    logic [DWIDTH-1:0] mx_result;
+    logic mx_wait;
+    logic is_mx_ex;
+    logic mx_start;
+    logic mx_issued_q;
+    logic mx_busy, mx_done;
+
+    // EX/MEM pipeline signals
+    logic [AWIDTH-1:0] ex_mem_pc;
+    logic [DWIDTH-1:0] ex_mem_res;
+    logic [4:0] ex_mem_rd;
+    logic [1:0] ex_mem_wbsel;
+    logic ex_mem_regwren;
+    logic [DWIDTH-1:0] ex_mem_store_data;
+    logic [2:0] ex_mem_funct3;
+    logic ex_mem_memren;
+    logic ex_mem_memwren;
+    logic [DWIDTH-1:0] execute_result;
+
+    // Memory and MEM/WB signals
+    logic [DWIDTH-1:0] m_data_o;
+    logic [AWIDTH-1:0] m_wb_pc;
+    logic [DWIDTH-1:0] m_wb_res;
+    logic [4:0] m_wb_rd;
+    logic [1:0] m_wb_wbsel;
+    logic m_wb_regwren;
+    logic m_wb_memren;
+    logic m_wb_memwren;
+    logic [DWIDTH-1:0] m_wb_memory_data;
 
     assign redirect_pc = (id_ex_opcode == `I_TYPE_JALR) ? ((ex_rs1_fwd + id_ex_imm) & {{(AWIDTH-1){1'b1}}, 1'b0}): (id_ex_pc + id_ex_imm); //calculates pc for jalr and branch inst
     assign f_pc = jump_branch ? redirect_pc : pc;
@@ -167,7 +222,6 @@ module rv_core #(
     );
 
     //load-use detection unit
-    logic load_use_stall;
     load_use_detection_unit load_use_detection_unit1 (
         .d_opcode(d_opcode),
         .id_ex_rd(id_ex_rd),
@@ -176,27 +230,6 @@ module rv_core #(
         .id_ex_memren(id_ex_memren),
         .load_use_stall(load_use_stall)
     );
-
-    //ID/EX pipeline registers
-    logic [AWIDTH-1:0] id_ex_pc;
-    logic [DWIDTH-1:0] id_ex_insn;
-    logic [DWIDTH-1:0] id_ex_rs1data;
-    logic [DWIDTH-1:0] id_ex_rs2data;
-    logic [6:0] id_ex_opcode;
-    logic [4:0] id_ex_rd;
-    logic [4:0] id_ex_rs1;
-    logic [4:0] id_ex_rs2;
-    logic [6:0] id_ex_funct7;
-    logic [2:0] id_ex_funct3;
-    logic [DWIDTH-1:0] id_ex_imm;
-    logic [3:0] id_ex_alusel;
-    logic id_ex_regwren;
-    logic id_ex_rs1sel;
-    logic id_ex_rs2sel;
-    logic [1:0] id_ex_wbsel;
-    logic id_ex_memren;
-    logic id_ex_memwren;
-    logic id_ex_m_signal;
 
     always_ff @(posedge clk) begin
       if (reset) begin
@@ -255,9 +288,6 @@ module rv_core #(
     // ---------- EXECUTE STAGE --------- //
     // execute signals
     logic [DWIDTH - 1:0] alu_A, alu_B, mux_B, ex_res;
-    logic e_brtaken;
-    logic [DWIDTH-1:0] mx_result;
-    logic mx_wait;
     assign mx_wait = is_mx_ex && !mx_done;
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
@@ -323,18 +353,6 @@ module rv_core #(
       .brtaken_o(e_brtaken)
     );
 
-    //EX/MEM pipeline registers
-    logic [AWIDTH-1:0] ex_mem_pc;
-    logic [DWIDTH-1:0] ex_mem_res;
-    logic [4:0] ex_mem_rd;
-    logic [1:0] ex_mem_wbsel;
-    logic ex_mem_regwren;
-    logic [DWIDTH-1:0] ex_mem_store_data;
-    logic [2:0] ex_mem_funct3;
-    logic ex_mem_memren;
-    logic ex_mem_memwren;
-    logic [DWIDTH-1:0] execute_result;
-
     assign execute_result = (is_mx_ex && mx_done) ? mx_result : ex_res;
 
     always_ff @(posedge clk) begin
@@ -366,12 +384,6 @@ module rv_core #(
       end
     end
 
-    /* logic for detecting m-instructions */
-    logic is_mx_ex;
-    logic mx_start;
-    logic mx_issued_q;
-    logic mx_busy, mx_done;
-
     assign is_mx_ex = id_ex_m_signal;
 
     assign mx_start = is_mx_ex && !mx_issued_q && !mx_busy;
@@ -389,7 +401,6 @@ module rv_core #(
     
     // ---------- MEMORY STAGE ---------- //
     logic insn_en;
-    logic [DWIDTH-1:0] m_data_o;
     logic [DWIDTH-1:0] mem_data;
 
     // Read instruction from memory only if no reset.
@@ -416,16 +427,6 @@ module rv_core #(
         .data_o(m_data_o)
     );
     
-    //MEM/WB pipeline registers
-    logic [AWIDTH-1:0] m_wb_pc;
-    logic [DWIDTH-1:0] m_wb_res;
-    logic [4:0] m_wb_rd;
-    logic [1:0] m_wb_wbsel;
-    logic m_wb_regwren;
-    logic m_wb_memren;
-    logic m_wb_memwren;
-    logic [DWIDTH-1:0] m_wb_memory_data;
-
     always_ff @(posedge clk) begin
       if (reset) begin
         m_wb_pc          <= '0;
@@ -465,7 +466,6 @@ module rv_core #(
 
     // ---------- REGISTER FILE ------- //
     // register file signals
-    logic [DWIDTH - 1:0] r_rs1data, r_rs2data;
     // Register file instantiation
     register_file #(
       .DWIDTH(DWIDTH)

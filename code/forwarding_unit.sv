@@ -1,4 +1,4 @@
-
+`include "constants.svh"
 module forwarding_unit #(
     parameter int DWIDTH = 32
 )(

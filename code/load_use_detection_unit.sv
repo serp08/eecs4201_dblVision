@@ -5,6 +5,7 @@
       and checks if the instruction in the execute stage is a load instruction. If the instruction in the execute stage is a load instruction,
       and the instruction in the decode stage uses either rs1 or rs2, then a stall is generated to prevent a hazard.
     */
+`include "constants.svh"
 module load_use_detection_unit (
     input logic [6:0] d_opcode,
     input logic [4:0] id_ex_rd,
