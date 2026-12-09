@@ -36,7 +36,7 @@ module m_extension_unit_tb;
     );
 
     task automatic check_div( 
-        input logic [2:0] operation,
+        input logic [2:0] operation, //funct3 for division operation
         input logic [DWIDTH-1:0] operand_a,
         input logic [DWIDTH-1:0] operand_b,
         input logic [DWIDTH-1:0] expected_quotient,
@@ -81,7 +81,7 @@ module m_extension_unit_tb;
     endtask
 
     task automatic check_mul(
-        input logic [2:0] operation,
+        input logic [2:0] operation, //funct3 for multiplication operation
         input logic [DWIDTH-1:0] operand_a,
         input logic [DWIDTH-1:0] operand_b,
         input logic [DWIDTH-1:0] expected,
@@ -128,21 +128,51 @@ module m_extension_unit_tb;
         repeat (2) @(posedge clk);
         #1 rst = 1'b0;
 
+        /* multiplication tests */
+        //multiply by 0 or 1
         check_mul(3'b000, 32'd13, 32'd0, 32'd0,  "MUL 13*0");
         check_mul(3'b000, 32'd0,  32'd13, 32'd0,  "MUL 0*13");
         check_mul(3'b000, 32'd1,  32'd13, 32'd13, "MUL 1*13");
         check_mul(3'b000, 32'd13, 32'd1,  32'd13, "MUL 13*1");
+        check_mul(3'b000, 32'hFFFF_FFFF, 32'd2, 32'hFFFF_FFFE,
+                  "MUL 4294967295*2");
+
+        // Signed high-half multiplication.
+        check_mul(3'b001, 32'hFFFF_FFFF, 32'hFFFF_FFFF, 32'd0,
+                  "MULH -1*-1");
+        check_mul(3'b001, 32'h8000_0000, 32'd2, 32'hFFFF_FFFF,
+                  "MULH -2147483648*2");
+        check_mul(3'b001, 32'h7FFF_FFFF, 32'h7FFF_FFFF, 32'h3FFF_FFFF,
+                  "MULH 2147483647*2147483647");
+
+        // Signed-by-unsigned high-half multiplication.
+        check_mul(3'b010, 32'hFFFF_FFFF, 32'hFFFF_FFFF, 32'hFFFF_FFFF,
+                  "MULHSU -1*4294967295");
+        check_mul(3'b010, 32'h8000_0000, 32'hFFFF_FFFF, 32'h8000_0000,
+                  "MULHSU -2147483648*4294967295");
+
+        // Unsigned high-half multiplication.
+        check_mul(3'b011, 32'hFFFF_FFFF, 32'hFFFF_FFFF, 32'hFFFF_FFFE,
+                  "MULHU 4294967295*4294967295");
+        check_mul(3'b011, 32'h8000_0000, 32'd2, 32'd1,
+                  "MULHU 2147483648*2");
         
+        /* division tests */
+        //divide by 0 or 1
         check_div(3'b100, 32'd13, 32'd0, 32'hFFFF_FFFF, 32'd13, "DIV 13/0");
         check_div(3'b100, 32'd0,  32'd13, 32'd0, 32'd0,  "DIV 0/13");
         check_div(3'b100, 32'd13, 32'd1, 32'd13, 32'd0,  "DIV 13/1");
         check_div(3'b100, 32'd1, 32'd13, 32'd0, 32'd1,  "DIV 1/13");
+        //
         check_div(3'b101, 32'd20, 32'd3, 32'd6, 32'd2, "DIVU 20/3");
         check_div(3'b100, -32'sd20, 32'sd3, -32'sd6, -32'sd2, "DIV -20/3");
+        //overflow cases
         check_div(3'b100, 32'h8000_0000, 32'hFFFF_FFFF,
-          32'h8000_0000, 32'd0, "DIV signed overflow");
+          32'h8000_0000, 32'd0, "DIV -2147483648/-1");
         check_div(3'b110, 32'h8000_0000, 32'hFFFF_FFFF,
-          32'h0000_0000, 32'd0, "REM signed overflow");
+          32'h0000_0000, 32'd0, "REM -2147483648/-1");
+
+
         $display("All multiplication and division tests passed.");
         $finish;
     end
