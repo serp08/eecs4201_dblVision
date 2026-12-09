@@ -59,7 +59,6 @@ module rv_core #(
     logic e_brtaken;
     logic [DWIDTH-1:0] mx_result;
     logic mx_wait;
-    logic is_mx_ex;
     logic mx_start;
     logic mx_issued_q;
     logic mx_busy, mx_done;
@@ -142,7 +141,6 @@ module rv_core #(
     logic [4:0] d_rs2;
     logic [6:0] d_funct7;
     logic [2:0] d_funct3;
-    logic [4:0] d_shamt; //shift amount (slli, srli, srai)
     logic [DWIDTH-1:0] d_imm;
     logic [DWIDTH-1:0] d_insn;
     logic [AWIDTH-1:0] d_pc;
@@ -175,7 +173,6 @@ module rv_core #(
     // immediate generator signals
     logic [DWIDTH - 1:0] igen_imm;
     assign d_imm = igen_imm;
-    assign d_shamt = igen_imm[4:0];
 
     // Logic hole 3 (LH3): Please see igen.sv for details on LH3
     // immediate generator instantiation
@@ -288,7 +285,7 @@ module rv_core #(
     // ---------- EXECUTE STAGE --------- //
     // execute signals
     logic [DWIDTH - 1:0] alu_A, alu_B, mux_B, ex_res;
-    assign mx_wait = is_mx_ex && !mx_done;
+    assign mx_wait = id_ex_m_signal && !mx_done;
 
     // Logic hole 5 (LH5): Complete the logic to determine the inputs to the ALU
     //                     alu_A, mux_B, alu_B
@@ -353,7 +350,7 @@ module rv_core #(
       .brtaken_o(e_brtaken)
     );
 
-    assign execute_result = (is_mx_ex && mx_done) ? mx_result : ex_res;
+    assign execute_result = (id_ex_m_signal && mx_done) ? mx_result : ex_res;
 
     always_ff @(posedge clk) begin
       if (reset) begin
@@ -384,9 +381,7 @@ module rv_core #(
       end
     end
 
-    assign is_mx_ex = id_ex_m_signal;
-
-    assign mx_start = is_mx_ex && !mx_issued_q && !mx_busy;
+    assign mx_start = id_ex_m_signal && !mx_issued_q && !mx_busy;
 
     always_ff @(posedge clk) begin
       if (reset) begin
