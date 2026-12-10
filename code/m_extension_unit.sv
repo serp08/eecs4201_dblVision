@@ -42,8 +42,9 @@ logic negate_remainder_q;
 
 
 // decode logic operands
+// a failsafe for decode logic, ensuring instructions are M-instructions
 logic m_op_valid;
-assign m_op_valid = (opcode_i == OPCODE_OP) && (funct7_i == FUNCT7_M); //
+assign m_op_valid = (opcode_i == OPCODE_OP) && (funct7_i == FUNCT7_M);
 
 // MUL operands
 logic signed_a, signed_b;
@@ -75,26 +76,44 @@ always_comb begin
 end
 
 // div operand prep
-logic div_signed, dividend_neg, divisor_neg;
-logic [DWIDTH-1:0] abs_dividend, abs_divisor;
+logic div_signed, dividend_neg, divisor_neg; // indicators for signed operations
+logic [DWIDTH-1:0] abs_dividend, abs_divisor; // two's complement of signed operands
 
-logic div_ge; // subtraction
-logic [DWIDTH:0] div_shifted, div_diff; // remainder + next dividend bit
+logic div_ge; // subtraction logic result, true if succeeds (divisor fits in next dividend section)
+logic [DWIDTH:0] div_shifted, div_diff; // brings in the next dividend bit, diff is the result after subtraction
+
+/* remainder: 
+ *  next = div_diff where the subtraction follows through
+ *  final: sign correction when the operation is complete
+ * quotient:
+ *  next: the shifted quotient
+ *  final: sign correction
+ */
 logic [DWIDTH-1:0] remainder_next, quotient_next, quotient_final, remainder_final;
  
+
+ /*
+  * Special cases:
+  * - Divide by zero: divisor is 0, so: div_ge is always true and
+  *   negate_quotient always returns 0. Result: a register of all
+  *   1s (-1)
+  * - Sign overflow: due to absolute value division, division of
+  *   the 0x80000000 by 1 is itself, returning the dividend as the
+  *   quotient, as per specification needs
+  */
 always_comb begin
-    div_signed = !funct3_i[0];
+    div_signed = !funct3_i[0]; // funct3[0] = 0 > signed operation
     dividend_neg = div_signed && rs1_i[DWIDTH-1];
     divisor_neg = div_signed && rs2_i[DWIDTH-1];
 
     abs_dividend = dividend_neg ? ((~rs1_i) + {{(DWIDTH-1){1'b0}}, 1'b1}) : rs1_i;
     abs_divisor = divisor_neg ? ((~rs2_i) + {{(DWIDTH-1){1'b0}}, 1'b1}) : rs2_i;
 
-    div_shifted = {remainder_q, quotient_q[DWIDTH-1]};
-    div_ge = (div_shifted >= {1'b0, divisor_q});
+    div_shifted = {remainder_q, quotient_q[DWIDTH-1]}; // shift next dividend bit
+    div_ge = (div_shifted >= {1'b0, divisor_q}); // whether or not the divisor fits
     div_diff = div_shifted - {1'b0, divisor_q};
 
-
+    // build the remainder and quotient based on div_ge
     remainder_next = div_ge ? div_diff[DWIDTH-1:0] : div_shifted[DWIDTH-1:0];
     quotient_next = {quotient_q[DWIDTH-2:0], div_ge};
 
@@ -104,7 +123,7 @@ end
 
 //updates the stored registers based on the current state of the process
 always_ff @(posedge clk) begin
-    if (rst) begin
+    if (rst) begin // Initial state
         busy_o           <= 1'b0;
         done_o           <= 1'b0;
         res_o            <= '0;
@@ -123,7 +142,7 @@ always_ff @(posedge clk) begin
     end else begin
         done_o <= 1'b0;
 
-         if (!busy_o) begin
+         if (!busy_o) begin // Start cycle 
             if ((start_i && m_op_valid && funct3_i[2]) || (start_i && m_op_valid && !funct3_i[2])) begin
                 busy_o <= 1'b1;
                 funct3_q <= funct3_i;
@@ -131,11 +150,11 @@ always_ff @(posedge clk) begin
 
                 if (funct3_i[2]) begin
                     // DIV, DIVU, REM, REMU
-                    remainder_q        <= '0;
-                    quotient_q         <= abs_dividend;
-                    divisor_q          <= abs_divisor;
+                    remainder_q        <= '0; // starts blank
+                    quotient_q         <= abs_dividend; // load dividend to be subtracted
+                    divisor_q          <= abs_divisor; // a constant throughout the program
                     negate_quotient_q  <= (dividend_neg ^ divisor_neg) 
-                                            && (rs2_i != '0);
+                                            && (rs2_i != '0); // signing + checks for divide by zero
                     negate_remainder_q <= dividend_neg;
                 end else begin
                     // funct3 000-011 are MUL, MULH, MULHSU, and MULHU.
@@ -147,7 +166,7 @@ always_ff @(posedge clk) begin
                         (signed_b && rs2_i[DWIDTH-1]));
                 end
             end
-        end else begin
+        end else begin // Iterate through remaining 31 bits
             if (funct3_q[2]) begin
                 remainder_q <= remainder_next;
                 quotient_q  <= quotient_next;
