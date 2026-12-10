@@ -1,7 +1,9 @@
 /*
  * Module: igen
  *
- * Description: Immediate value generator
+ * Description: Immediate value generator - extracts the value of
+ *   the immediate from the instruction based on operation type.
+ * 
  */
 /*
  * Module: igen
@@ -15,6 +17,7 @@
  * 2) 32-bit immediate value imm_o
  */
 `include "constants.svh"
+
 module igen #(
     parameter int DWIDTH=32
     )(

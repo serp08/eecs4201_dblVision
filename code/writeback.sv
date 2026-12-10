@@ -11,7 +11,8 @@
  * 5) branch taken signal brtaken_i
  *
  * Outputs:
- * 1) DWIDTH wide write back data write_data_o
+ * 1) DWIDTH wide write-back data write_data_o
+ * 
  */
 `include "constants.svh"
 
@@ -26,9 +27,10 @@
      input logic [DWIDTH-1:0] imm_i,
      output logic [DWIDTH-1:0] writeback_data_o
  );
-    /* Logic hole 7 (LH7): Determine the data to write-back to register file based on
-                           wbsel control signal
-    */
+    /* 
+     * Logic hole 7 (LH7): Determine the data to write-back to register file based on
+     *                     wbsel control signal
+     */
     always_comb begin
         // Muxing the source of writeback data.
         case(wbsel_i)

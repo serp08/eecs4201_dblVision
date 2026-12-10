@@ -32,7 +32,7 @@ module main_memory #(
     // inputs
     input  logic clk,
     input  logic rst,
-    input  logic [AWIDTH-1:0] pc_i, // instruction address
+    input  logic [AWIDTH-1:0] pc_i,             // instruction address
     input  logic [AWIDTH-1:0] addr_i,           // address of where to write to memory
     input  logic [DWIDTH-1:0] data_i,           // data to be written to memory
     input  logic [(DWIDTH/8)-1:0] bytelane_i,   // bytelane for 32-bit memory blocks (like RAM)
