@@ -44,7 +44,7 @@ module top_tb;
 
    always_ff @(negedge clk) begin
       // --- ECALL TRIGGER & DELAY ---
-      if (hut.f_insn == 32'h00000073) begin
+     if (hut.f_insn == 32'h00000073 && !hut.flush) begin
          ecall_delay_cnt <= PIPELINE_CYCLES;
       end 
       else if (ecall_delay_cnt > 1) begin
