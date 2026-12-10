@@ -26,13 +26,13 @@ module main_memory #(
     // parameters
     parameter int AWIDTH = 32,
     parameter int DWIDTH = 32,
-    parameter int LINECOUNT = 1000,
+    parameter int LINECOUNT = 2000,
     parameter logic [31:0] BASE_ADDR = 32'h01000000
 ) (
     // inputs
     input  logic clk,
     input  logic rst,
-    input  logic [AWIDTH-1:0] pc_i, // instruction address
+    input  logic [AWIDTH-1:0] pc_i,             // instruction address
     input  logic [AWIDTH-1:0] addr_i,           // address of where to write to memory
     input  logic [DWIDTH-1:0] data_i,           // data to be written to memory
     input  logic [(DWIDTH/8)-1:0] bytelane_i,   // bytelane for 32-bit memory blocks (like RAM)
@@ -46,7 +46,7 @@ module main_memory #(
 );
 
     // Word-addressable memory
-    localparam int MEM_BYTES = 1024;
+    localparam int MEM_BYTES = `MEM_DEPTH;
     localparam int MEM_WORDS = MEM_BYTES / (DWIDTH/8);
 
     logic [DWIDTH-1:0] main_memory [0:MEM_WORDS-1];
@@ -57,19 +57,19 @@ module main_memory #(
     // Initialization of memory from program
     initial begin
         string mem_path;
-        // if ($value$plusargs("MEM_PATH=%s", mem_path))
-        //     $readmemh(mem_path, temp_memory);
-        // else
-        //     $fatal(1, "MEM_PATH not provided");
-        // for (int i = 0; i < MEM_WORDS; i++) begin
-        //     if (i < LINECOUNT) begin
-        //         main_memory[i] = temp_memory[i];
-        //     end
-        //     else begin
-        //         main_memory[i] = '0;
-        //     end
-        // end
-        // $display("MEMORY: Loaded program");
+        if ($value$plusargs("MEM_PATH=%s", mem_path))
+            $readmemh(mem_path, temp_memory);
+        else
+            $fatal(1, "MEM_PATH not provided");
+        for (int i = 0; i < MEM_WORDS; i++) begin
+            if (i < LINECOUNT) begin
+                main_memory[i] = temp_memory[i];
+            end
+            else begin
+                main_memory[i] = '0;
+            end
+        end
+        $display("MEMORY: Loaded program");
     end
 
     //---------- Instruction Load ----------//
@@ -79,23 +79,23 @@ module main_memory #(
     // READ ONLY
     always_comb begin
         insn_o = '0;
-        // if (rst) begin
-        //     insn_o = '0;
-        // end
-        // else if (insnen_i) begin
-        //     if ($isunknown(pc_i)) begin
-        //         insn_o = '0;
-        //     end
-        //     else if ((pc_i >= BASE_ADDR) &&
-        //              (pc_i + 32'd3 < BASE_ADDR + MEM_BYTES)) begin
-        //         insn_o = main_memory[program_counter];
-        //     end
-        //     else begin
-        //         insn_o = 32'hDEAD_BEEF;
-        //         $display("IMEMORY: 00B read @0x%08h (mapped 0x%08h)",
-        //                  pc_i, program_counter);
-        //     end
-        // end
+        if (rst) begin
+            insn_o = '0;
+        end
+        else if (insnen_i) begin
+            if ($isunknown(pc_i)) begin
+                insn_o = '0;
+            end
+            if ((pc_i >= BASE_ADDR) &&
+                     (pc_i + 32'd3 < BASE_ADDR + MEM_BYTES)) begin
+                insn_o = main_memory[program_counter];
+            end
+            else begin
+                insn_o = 32'hDEAD_BEEF;
+                $display("IMEMORY: 00B read @0x%08h (mapped 0x%08h)",
+                         pc_i, program_counter);
+            end
+        end
     end
 
     // Shift byte address from memory controller to word index for memory
@@ -109,12 +109,12 @@ module main_memory #(
             data_o = '0;
         end
         else if (memren_i) begin
-            // if ($isunknown(address)) begin
-            //     data_o = '0;
-            // end
-            // else begin
-            //     data_o = main_memory[address];
-            // end
+            if ($isunknown(address)) begin
+                data_o = '0;
+            end
+            else begin
+                data_o = main_memory[address];
+            end
         end
     end
 
