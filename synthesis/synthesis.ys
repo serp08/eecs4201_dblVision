@@ -7,20 +7,20 @@ verilog_defaults -add -Icode/
 
 read_slang -Icode \
     code/branch_control.sv \
+    code/control.sv \
     code/decode.sv \
     code/execute.sv \
     code/fetch.sv \
+    code/forwarding_unit.sv \
     code/igen.sv \
+    code/load_use_detection_unit.sv \
+    code/m_extension_unit.sv \
     code/main_memory.sv \
-    code/memory.sv \
     code/memory_controller.sv \
-    code/control.sv \
+    code/memory.sv \
     code/register_file.sv \
     code/stall_flush_logic.sv \
     code/writeback.sv \
-    code/load_use_detection_unit.sv \
-    code/m_extension_unit.sv \
-    code/forwarding_unit.sv \
     code/constants.svh \
     code/rv_core.sv 
 
