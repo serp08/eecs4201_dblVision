@@ -2,6 +2,7 @@
  * Module: alu
  *
  * Description: ALU implementation for execute stage.
+ *   Implement branch logic + Executes ALU operations.
  *
  * Inputs:
  * 1) 32-bit PC pc_i
@@ -9,6 +10,9 @@
  * 3) 32-bit rs2 data rs2_i
  * 4) 3-bit funct3 funct3_i
  * 5) 7-bit funct7 funct7_i
+ * 6) 7-bit opcode opcode_i
+ * 7) 32-bit immediate imm_i
+ * 8) 4-bit ALU function alusel_i
  *
  * Outputs:
  * 1) 32-bit result of ALU res_o
@@ -52,7 +56,6 @@ module alu #(
 
     // Combinational procedural block for branch control
     always_comb begin
-        brtaken_o = 1'b0;
         if (opcode_i == `B_TYPE) begin
             case (funct3_i)
                 /* LH6: Complete the branch control logic to determine brtaken_o */
@@ -67,7 +70,10 @@ module alu #(
                 end
             endcase
         end
-        /* LH6??? */
+        else if (opcode_i == `J_TYPE || opcode_i == `I_TYPE_JALR) begin /* LH6??? */
+            brtaken_o = 1'b1; // Jump signal branching
+        end
+        else brtaken_o = 1'b0; // default case
     end
 
     /*
