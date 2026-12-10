@@ -313,12 +313,12 @@ module rv_core #(
     forwarding_unit #(
         .DWIDTH ( DWIDTH )
     ) u_forwarding (
-        .e_wb_wbsel(ex_mem_wbsel),
-        .e_wb_pc(ex_mem_pc),
+        .ex_mem_wbsel(ex_mem_wbsel),
+        .ex_mem_pc(ex_mem_pc),
         .m_data_o(m_data_o),
-        .e_wb_res(ex_mem_res),
-        .e_wb_regwren(ex_mem_regwren),
-        .e_wb_rd(ex_mem_rd),
+        .ex_mem_res(ex_mem_res),
+        .ex_mem_regwren(ex_mem_regwren),
+        .ex_mem_rd(ex_mem_rd),
         .m_wb_regwren(m_wb_regwren),
         .m_wb_rd(m_wb_rd),
         .wb_data(wb_data),
