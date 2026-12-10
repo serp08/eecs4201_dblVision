@@ -2,6 +2,7 @@
  * Module: alu
  *
  * Description: ALU implementation for execute stage.
+ *   Implement branch logic + Executes ALU operations.
  *
  * Inputs:
  * 1) 32-bit PC pc_i
@@ -9,6 +10,9 @@
  * 3) 32-bit rs2 data rs2_i
  * 4) 3-bit funct3 funct3_i
  * 5) 7-bit funct7 funct7_i
+ * 6) 7-bit opcode opcode_i
+ * 7) 32-bit immediate imm_i
+ * 8) 4-bit ALU function alusel_i
  *
  * Outputs:
  * 1) 32-bit result of ALU res_o
@@ -61,13 +65,15 @@ module alu #(
                 `F3_BLTU: brtaken_o = brlt;
                 `F3_BGE: brtaken_o = ~brlt;
                 `F3_BGEU: brtaken_o = ~brlt;
-                default: brtaken_o = 1'b0; //illegal instruction, do not branch
+                default: begin
+                    brtaken_o = 1'b0; //illegal instruction, do not branch
+                end
             endcase
         end
-        else if (opcode_i == `J_TYPE || opcode_i == `I_TYPE_JALR) begin
-            brtaken_o = 1'b1;
+        else if (opcode_i == `J_TYPE || opcode_i == `I_TYPE_JALR) begin /* LH6??? */
+            brtaken_o = 1'b1; // Jump signal branching
         end
-        else brtaken_o = 1'b0;
+        else brtaken_o = 1'b0; // default case
     end
 
     /*
@@ -81,16 +87,12 @@ module alu #(
             `ALU_AND: res_o = rs1_i & rs2_i;
             `ALU_OR:  res_o = rs1_i | rs2_i;
             `ALU_XOR: res_o = rs1_i ^ rs2_i;
-            `ALU_SLL: res_o = rs1_i << rs2_i[4:0];
-            `ALU_SRL: res_o = rs1_i >> rs2_i[4:0];
-            `ALU_SRA: res_o = $signed(rs1_i) >>> rs2_i[4:0];
-            `ALU_SLT:  res_o = ($signed(rs1_i) < $signed(rs2_i)) ? 32'd1 : 32'd0;
-            `ALU_SLTU: res_o = (rs1_i < rs2_i) ? 32'd1 : 32'd0;
+            `ALU_SLL:  res_o = rs1_i << rs2_i[4:0];
+            `ALU_SRL:  res_o = rs1_i >> rs2_i[4:0];
+            `ALU_SRA:  res_o = $signed(rs1_i) >>> rs2_i[4:0];
+            `ALU_SLT:  res_o = ($signed(rs1_i) < $signed(rs2_i)) ? 1:0;
+            `ALU_SLTU: res_o = (rs1_i < rs2_i) ? 1:0;
             default: res_o = 32'd0; //default case, should not happen
         endcase
-        
-        if(opcode_i == `I_TYPE_JALR) begin // clear bit 0
-            res_o[0] = 1'b0;
-        end
     end
 endmodule : alu

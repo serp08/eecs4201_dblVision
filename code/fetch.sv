@@ -1,7 +1,7 @@
 /*
  * Module: fetch
  *
- * Description: Fetch stage
+ * Description: Fetch stage - Computes the program counter
  *
  */
 `include "constants.svh"

@@ -1,7 +1,9 @@
 /*
  * Module: igen
  *
- * Description: Immediate value generator
+ * Description: Immediate value generator - extracts the value of
+ *   the immediate from the instruction based on operation type.
+ * 
  */
 /*
  * Module: igen
@@ -15,6 +17,7 @@
  * 2) 32-bit immediate value imm_o
  */
 `include "constants.svh"
+
 module igen #(
     parameter int DWIDTH=32
     )(
@@ -41,11 +44,14 @@ module igen #(
       `B_TYPE: begin
       	imm_o = {{20{insn_i[31]}}, insn_i[7], insn_i[30:25], insn_i[11:8], 1'b0}; /* LH3??? */
       end
-      `U_TYPE_LUI, `U_TYPE_AUIPC: begin
+      `U_TYPE_LUI: begin
+      	imm_o = {insn_i[31:12], 12'b0}; /* LH3??? */
+      end
+      `U_TYPE_AUIPC: begin
       	imm_o = {insn_i[31:12], 12'b0}; /* LH3??? */
       end
       `J_TYPE: begin
-      	imm_o = {{12{insn_i[31]}}, insn_i[19:12], insn_i[20], insn_i[30:21], 1'b0}; /* LH3??? */
+      	imm_o = { {12{insn_i[31]}}, insn_i[19:12], insn_i[20], insn_i[30:21], 1'b0}; /* LH3??? */
       end
       default: imm_o = 32'd0;
     endcase
