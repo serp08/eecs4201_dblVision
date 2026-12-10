@@ -22,4 +22,21 @@ module stall_flush_logic (
    output logic flush_o
 );
   // To be filled in Stage 2
+  always_comb begin
+    if(hazard_i) begin
+      pc_en_o = 1'b0; // stop PC
+      stall_o = 1'b1; // stop pipeline reg
+      flush_o = 1'b0;
+    end
+    else if(br_jump_i) begin // br/jump taken
+      pc_en_o = 1'b1;
+      stall_o = 1'b0;
+      flush_o = 1'b1; // flush instruction
+    end
+    else begin // default, procedd like normal
+      pc_en_o = 1'b1;
+      stall_o = 1'b0;
+      flush_o = 1'b0;
+    end
+  end
 endmodule: stall_flush_logic
